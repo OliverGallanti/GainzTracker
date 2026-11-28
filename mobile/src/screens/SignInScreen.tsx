@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
+import { Image } from 'expo-image'
 import { useAuth } from '../auth'
 import { colors } from '../theme'
 import { Text } from '../ui'
@@ -26,9 +27,15 @@ export default function SignInScreen() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>
-        Gainz<Text style={styles.titleMuted}>.Tracker</Text>
-      </Text>
+      <Image
+        // eslint-disable-next-line @typescript-eslint/no-require-imports -- how React Native loads a bundled image
+        source={require('../../assets/GainzTrackerWordmark.svg')}
+        // The same logo as the web sign-in and the app header: a square file with
+        // the wordmark centred, so cover crops the empty top and bottom.
+        contentFit="cover"
+        style={styles.logo}
+        accessibilityLabel="Gainz.Tracker"
+      />
       <Text style={styles.subtitle}>Track your macros, weight and training.</Text>
 
       <Pressable
@@ -47,8 +54,7 @@ export default function SignInScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.main },
-  title: { fontSize: 32, fontWeight: '700', color: colors.text },
-  titleMuted: { color: colors.muted },
+  logo: { width: 256, aspectRatio: 2.75 },
   subtitle: { marginTop: 8, marginBottom: 32, color: colors.muted },
   button: {
     minHeight: 48,

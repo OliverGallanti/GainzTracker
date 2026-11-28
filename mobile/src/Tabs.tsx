@@ -13,7 +13,7 @@ import TodayScreen from './screens/TodayScreen'
 import TrainingScreen from './screens/TrainingScreen'
 import WeightScreen from './screens/WeightScreen'
 import { colors } from './theme'
-import { Text, Button } from './ui'
+import { Text, Button, Card, ErrorBoundary, ErrorText, Muted, Screen } from './ui'
 import { setWorkout, since, useNow, useWorkout } from './workout'
 
 const TABS = [
@@ -82,9 +82,22 @@ export default function Tabs() {
         onMomentumScrollEnd={(e) => setIndex(Math.min(TABS.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width))))}
         style={styles.body}
       >
-        {TABS.map(({ key, Page }) => (
+        {TABS.map(({ key, label, Page }) => (
           <View key={key} style={{ width }}>
-            <Page />
+            {/* Every tab is drawn at once, so one that breaks mustn't take the others with it. */}
+            <ErrorBoundary
+              fallback={(error, retry) => (
+                <Screen>
+                  <Card title={label}>
+                    <ErrorText>Something went wrong on this screen.</ErrorText>
+                    <Muted>{error.message}</Muted>
+                    <Button label="Try again" onPress={retry} />
+                  </Card>
+                </Screen>
+              )}
+            >
+              <Page />
+            </ErrorBoundary>
           </View>
         ))}
       </ScrollView>

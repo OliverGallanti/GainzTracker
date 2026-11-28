@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as SplashScreen from 'expo-splash-screen'
+import * as Updates from 'expo-updates'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryCache, QueryClient, useIsRestoring } from '@tanstack/react-query'
@@ -12,10 +14,38 @@ import Tabs from './src/Tabs'
 import { CACHE_MAX_AGE_MS, CACHE_VERSION, persister } from './src/offline'
 import { reapplyQueuedWrites, registerQueuedMutations, shouldSaveMutation } from './src/queue'
 import { colors } from './src/theme'
+import { Button, ErrorBoundary, ErrorText, Muted, Text } from './src/ui'
 
 // Outside any component, so it runs before the system splash can go away.
 void SplashScreen.preventAutoHideAsync()
 SplashScreen.setOptions({ duration: 0 }) // its default fade would cover the start of AnimatedSplash
+// Normally AnimatedSplash hides it once its logo is drawn. If that never happens
+// (something broke while drawing), the app must still not stay on the logo.
+setTimeout(() => void SplashScreen.hideAsync().catch(() => {}), 4000)
+
+const hideSplash = () => void SplashScreen.hideAsync().catch(() => {})
+
+// The last resort when drawing the app fails: say what broke, and offer to
+// start again without what's saved on the phone (the cached data, queued
+// writes and a live workout; the account and everything on the server stay).
+function AppError({ error }: { error: Error }) {
+  useEffect(hideSplash, [])
+  const restart = () => void Updates.reloadAsync().catch(() => {})
+  const reset = async () => {
+    await Promise.resolve(persister.removeClient()).catch(() => {})
+    await AsyncStorage.removeItem('liveWorkout').catch(() => {})
+    restart()
+  }
+  return (
+    <View style={styles.error}>
+      <Text style={styles.errorTitle}>Something went wrong</Text>
+      <ErrorText>{error.message}</ErrorText>
+      <Muted>If restarting doesn't help, reset what's saved on this phone. Your account and everything already synced stay; writes still waiting to sync are lost.</Muted>
+      <Button label="Restart" onPress={restart} />
+      <Button label="Reset saved data and restart" variant="secondary" onPress={() => void reset()} />
+    </View>
+  )
+}
 
 function Root() {
   const { status } = useAuth()
@@ -113,28 +143,32 @@ export default function App() {
   })
 
   return (
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{
-        persister,
-        maxAge: CACHE_MAX_AGE_MS,
-        buster: CACHE_VERSION,
-        dehydrateOptions: { shouldDehydrateMutation: shouldSaveMutation },
-      }}
-      onSuccess={() => queryClient.resumePausedMutations()}
-    >
-      <SafeAreaProvider>
-        <AuthProvider>
-          <SignOutOn401 />
-          <StatusBar style="light" />
-          <Root />
-        </AuthProvider>
-      </SafeAreaProvider>
-    </PersistQueryClientProvider>
+    <ErrorBoundary fallback={(error) => <AppError error={error} />}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister,
+          maxAge: CACHE_MAX_AGE_MS,
+          buster: CACHE_VERSION,
+          dehydrateOptions: { shouldDehydrateMutation: shouldSaveMutation },
+        }}
+        onSuccess={() => queryClient.resumePausedMutations()}
+      >
+        <SafeAreaProvider>
+          <AuthProvider>
+            <SignOutOn401 />
+            <StatusBar style="light" />
+            <Root />
+          </AuthProvider>
+        </SafeAreaProvider>
+      </PersistQueryClientProvider>
+    </ErrorBoundary>
   )
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.main },
+  error: { flex: 1, justifyContent: 'center', gap: 16, padding: 24, backgroundColor: colors.main },
+  errorTitle: { fontSize: 20, fontWeight: '700' },
   splash: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.main },
 })

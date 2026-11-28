@@ -22,7 +22,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
 
   useEffect(() => {
-    loadToken().then((token) => setStatus(token ? 'signedIn' : 'signedOut'))
+    // A token the phone can't read (a keystore error) means signing in again,
+    // not waiting on the launch logo forever.
+    loadToken()
+      .then((token) => setStatus(token ? 'signedIn' : 'signedOut'))
+      .catch(() => setStatus('signedOut'))
   }, [])
 
   // Native Google Sign-In -> ID token -> our Bearer token. Resolves without

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { Component, useState, type ReactNode } from 'react'
 import {
   AccessibilityInfo,
   KeyboardAvoidingView,
@@ -19,6 +19,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { LucideIcon } from 'lucide-react-native'
 import { ChevronLeft, X } from './icons'
 import { colors, FONT } from './theme'
+
+// Catches a screen's render error so it doesn't take the whole app down (an
+// error while drawing unmounts everything, which would leave the launch logo
+// up for good). `fallback` gets the error and a retry; `onError` runs once.
+export class ErrorBoundary extends Component<
+  { children: ReactNode; fallback: (error: Error, retry: () => void) => ReactNode; onError?: (error: Error) => void },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+
+  componentDidCatch(error: Error) {
+    this.props.onError?.(error)
+  }
+
+  render() {
+    return this.state.error ? this.props.fallback(this.state.error, () => this.setState({ error: null })) : this.props.children
+  }
+}
 
 // Call right before a state change that opens or closes a form or panel: the
 // next layout change eases in (fade plus resize) instead of jumping, so it reads
