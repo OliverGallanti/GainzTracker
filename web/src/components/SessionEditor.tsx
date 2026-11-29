@@ -4,6 +4,7 @@ import type { SplitLog, WorkoutSet } from '@gainz/shared/types'
 import { api } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSubmit } from '../lib/useSubmit'
+import { useT } from '../lib/i18n'
 
 // Form rows (SetRow): the inputs' text, plus what the form doesn't show, kept
 // through a save.
@@ -19,6 +20,7 @@ const toRows = (sets: WorkoutSet[]): Row[] => (sets.length > 0 ? toSetRows(sets)
 // SplitLog object the caller already has loaded — no dedicated
 // "get one log" endpoint needed.
 function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void }) {
+  const t = useT()
   const [durationMinutes, setDurationMinutes] = useState(log.durationMinutes == null ? '' : String(log.durationMinutes))
 
   // Saving replaces the day's sets with the form's rows, so an editor that
@@ -63,7 +65,7 @@ function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void })
     }
 
     onClose()
-  }, 'Could not save this session: please check the values and try again')
+  }, t.session.saveFailed)
 
   return (
     <form
@@ -73,9 +75,9 @@ function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void })
       {loadError ? (
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-red-400">
-            Could not load this session:{' '}
+            {t.session.loadFailed}{' '}
             <button type="button" onClick={existing.reload} className="underline hover:no-underline">
-              retry
+              {t.common.retry}
             </button>
           </p>
           <button
@@ -83,11 +85,11 @@ function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void })
             onClick={onClose}
             className="text-xs font-medium text-third/60 transition hover:text-third"
           >
-            Close
+            {t.common.close}
           </button>
         </div>
       ) : rows === null ? (
-        <p className="text-xs text-third/60">Loading…</p>
+        <p className="text-xs text-third/60">{t.common.loading}</p>
       ) : (
         <>
           <div className="flex flex-col gap-2">
@@ -97,7 +99,7 @@ function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void })
                   type="text"
                   value={row.exerciseName}
                   onChange={(e) => updateRow(index, 'exerciseName', e.target.value)}
-                  placeholder="Exercise"
+                  placeholder={t.session.exercise}
                   className="min-w-0 flex-1 rounded-lg border border-secondary/40 bg-main px-2 py-1.5 text-sm text-third outline-none focus:border-secondary"
                 />
                 <input
@@ -115,7 +117,7 @@ function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void })
                   step="1"
                   value={row.reps}
                   onChange={(e) => updateRow(index, 'reps', e.target.value)}
-                  placeholder="reps"
+                  placeholder={t.session.reps}
                   className="w-16 rounded-lg border border-secondary/40 bg-main px-2 py-1.5 text-sm text-third outline-none focus:border-secondary"
                 />
                 <input
@@ -125,20 +127,20 @@ function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void })
                   step="1"
                   value={row.sets ?? ''}
                   onChange={(e) => updateRow(index, 'sets', e.target.value)}
-                  placeholder="sets"
-                  aria-label="Sets"
-                  title="How many sets like this (blank = 1)"
+                  placeholder={t.session.sets}
+                  aria-label={t.session.setsLabel}
+                  title={t.session.setsHint}
                   className="w-16 rounded-lg border border-secondary/40 bg-main px-2 py-1.5 text-sm text-third outline-none focus:border-secondary"
                 />
                 <button
                   type="button"
                   onClick={() => removeRow(index)}
                   className="text-third/60 hover:text-red-400"
-                  aria-label="Remove exercise"
+                  aria-label={t.session.removeExercise}
                 >
                   ✕
                 </button>
-                {row.kept && describeTiming(row.kept) && <p className="w-full text-xs text-third/60">{describeTiming(row.kept)}</p>}
+                {row.kept && describeTiming(row.kept, t) && <p className="w-full text-xs text-third/60">{describeTiming(row.kept, t)}</p>}
               </div>
             ))}
             <button
@@ -146,12 +148,12 @@ function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void })
               onClick={addRow}
               className="self-start text-xs font-medium text-third/60 transition hover:text-third"
             >
-              + Add exercise
+              {t.session.addExercise}
             </button>
           </div>
 
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-third">Duration (minutes)</span>
+            <span className="text-third">{t.session.duration}</span>
             <input
               type="number"
               min="1"
@@ -168,14 +170,14 @@ function SessionEditor({ log, onClose }: { log: SplitLog; onClose: () => void })
               disabled={saving}
               className="flex-1 rounded-lg bg-third px-4 py-2 text-sm font-medium text-main transition hover:bg-third/90 disabled:opacity-60 active:scale-[0.98]"
             >
-              {saving ? 'Saving…' : 'Save session'}
+              {saving ? t.common.saving : t.session.save}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="rounded-lg border border-secondary/40 px-4 py-2 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
             >
-              Cancel
+              {t.common.cancel}
             </button>
           </div>
 

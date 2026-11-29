@@ -12,8 +12,10 @@ import WeightForm from './WeightForm'
 import HeightForm from './HeightForm'
 import MeasurementsForm from './MeasurementsForm'
 import WeightGoalsForm from './WeightGoalsForm'
+import { useT } from '../lib/i18n'
 
 function WeightChart() {
+  const t = useT()
   const [mode, setMode] = useState('view') // 'view' | 'logWeight' | 'editHeight' | 'editGoals'
 
   // Held here, not in <WeightCharts>: that panel unmounts while a form is open,
@@ -51,7 +53,7 @@ function WeightChart() {
   const { submit: removeEntry, error: removeError } = useSubmit(async (id: string) => {
     await api(`/api/weights/${id}`, { method: 'DELETE' })
     weights.reload()
-  }, 'Could not remove that weigh-in: please try again')
+  }, t.weight.removeFailed)
   const handleMeasurementsSaved = () => {
     weights.reload()
     me.reload()
@@ -73,7 +75,7 @@ function WeightChart() {
   return (
     <div id="weight-card" className="glow-card w-full rounded-2xl border border-secondary/40 bg-card/90 p-6 text-left shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="card-title">Weight</h2>
+        <h2 className="card-title">{t.weight.title}</h2>
         {mode === 'view' && !isEmpty && (
           <button
             type="button"
@@ -81,18 +83,18 @@ function WeightChart() {
             className="btn btn-secondary"
           >
             <Scale size={14} />
-            {picked ? `Log weight on ${dayLabel(day)}` : 'Log weight'}
+            {picked ? t.weight.logOn(dayLabel(day, t)) : t.weight.log}
           </button>
         )}
       </div>
 
-      {isLoading && !loadError && <p className="text-xs text-third/60">Loading…</p>}
+      {isLoading && !loadError && <p className="text-xs text-third/60">{t.common.loading}</p>}
 
       {loadError && (
         <p className="text-xs text-red-400">
-          Could not load your weight data:{' '}
+          {t.weight.loadFailed}{' '}
           <button type="button" onClick={retry} className="underline hover:no-underline">
-            retry
+            {t.common.retry}
           </button>
         </p>
       )}
@@ -103,28 +105,28 @@ function WeightChart() {
             <button
               type="button"
               onClick={() => setMode('editHeight')}
-              aria-label={height ? `Edit height, currently ${height} cm` : 'Set height'}
+              aria-label={height ? t.weight.editHeight(height) : t.weight.setHeight}
               className="btn btn-secondary"
             >
               <Ruler size={14} />
-              {height ? `${height} cm` : 'Set height'}
+              {height ? `${height} cm` : t.weight.setHeight}
             </button>
             <button
               type="button"
               onClick={() => setMode('editGoals')}
-              aria-label={hasGoals ? 'Edit goals' : 'Set goals'}
+              aria-label={hasGoals ? t.weight.editGoals : t.weight.setGoals}
               className="btn btn-secondary"
             >
               <Flag size={14} />
               {hasGoals ? (
                 <span>
-                  Goal:{' '}
+                  {t.weight.goal}{' '}
                   {weightGoal ? `${weightGoal}kg` : null}
                   {weightGoal && bodyFatGoal ? ' · ' : null}
-                  {bodyFatGoal ? `${bodyFatGoal}% BF` : null}
+                  {bodyFatGoal ? t.weight.bfGoal(bodyFatGoal) : null}
                 </span>
               ) : (
-                'Set goals'
+                t.weight.setGoals
               )}
             </button>
           </div>
@@ -133,13 +135,13 @@ function WeightChart() {
             <div className="flex flex-wrap gap-x-5 gap-y-1">
               {latestBodyFat && (
                 <div>
-                  <span className="text-third/60">Body fat </span>
+                  <span className="text-third/60">{t.weight.bodyFat} </span>
                   <span className="text-third">{latestBodyFat.bodyFatPercent}%</span>
                 </div>
               )}
               {bmi != null && (
                 <div>
-                  <span className="text-third/60">BMI </span>
+                  <span className="text-third/60">{t.weight.bmi} </span>
                   <span className="text-third">{bmi.toFixed(1)}</span>
                 </div>
               )}
@@ -172,12 +174,12 @@ function WeightChart() {
       {!isLoading && mode === 'view' && !isEmpty && (
         <div className="mt-5 border-t border-secondary/25 pt-4">
           <MonthGrid
-            mark={(date) => (loggedDays.has(date.toDateString()) ? { filled: true, note: 'weighed in' } : undefined)}
+            mark={(date) => (loggedDays.has(date.toDateString()) ? { filled: true, note: t.weight.weighedIn } : undefined)}
             selected={day}
             onSelect={setPicked}
           />
-          <p className="mt-3 text-sm font-medium text-third">{dayLabel(day)}</p>
-          {onDay.length === 0 && <p className="mt-1 text-xs text-third/60">No weigh-in on this day.</p>}
+          <p className="mt-3 text-sm font-medium text-third">{dayLabel(day, t)}</p>
+          {onDay.length === 0 && <p className="mt-1 text-xs text-third/60">{t.weight.noneOnDay}</p>}
           {onDay.map((entry) => (
             <div key={entry.id} className="mt-2 flex items-center justify-between gap-3 text-sm">
               <span className="text-third">
@@ -192,10 +194,10 @@ function WeightChart() {
                   }}
                   className="text-third/60 transition hover:text-third"
                 >
-                  Edit
+                  {t.common.edit}
                 </button>
                 <button type="button" onClick={() => removeEntry(entry.id)} className="text-third/60 transition hover:text-red-400">
-                  Remove
+                  {t.common.remove}
                 </button>
               </span>
             </div>

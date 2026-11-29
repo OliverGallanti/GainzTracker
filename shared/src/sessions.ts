@@ -1,4 +1,5 @@
 import type { ReplaceSetsBody } from './schemas.ts'
+import { en, type Strings } from './strings/en.ts'
 import type { SplitLog, WorkoutSet, WorkoutSplit } from './types.ts'
 
 export type PlannedSet = { weightKg: number | null; reps: number | null }
@@ -47,10 +48,10 @@ export function formatSeconds(total: number): string {
 }
 
 // "0:45 · rest 1:30" for a timed set, '' for one that wasn't.
-export function describeTiming(set: Pick<WorkoutSet, 'durationSeconds' | 'restSeconds'>): string {
+export function describeTiming(set: Pick<WorkoutSet, 'durationSeconds' | 'restSeconds'>, t: Strings = en): string {
   return [
     set.durationSeconds != null ? formatSeconds(set.durationSeconds) : null,
-    set.restSeconds != null ? `rest ${formatSeconds(set.restSeconds)}` : null,
+    set.restSeconds != null ? t.session.rest(formatSeconds(set.restSeconds)) : null,
   ]
     .filter(Boolean)
     .join(' · ')

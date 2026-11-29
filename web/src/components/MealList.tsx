@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { OTHER_MEAL, formatAmount, formatMacro, type MealGroup } from '@gainz/shared/macros'
 import type { Meal } from '@gainz/shared/types'
+import type { Strings } from '@gainz/shared/i18n'
+import { useT } from '../lib/i18n'
 
-const summary = ({ calories, proteinG, fatG, carbsG }: MealGroup['totals']) =>
-  [`${Math.round(calories)} cal`, `${Math.round(proteinG)}g P`, `${Math.round(fatG)}g F`, `${Math.round(carbsG)}g C`].join(' · ')
+const summary = ({ calories, proteinG, fatG, carbsG }: MealGroup['totals'], t: Strings) =>
+  [`${Math.round(calories)} ${t.units.cal}`, `${Math.round(proteinG)}${t.macros.gP}`, `${Math.round(fatG)}${t.macros.gF}`, `${Math.round(carbsG)}${t.macros.gC}`].join(' · ')
 
 // Today's foods grouped by meal (see groupByMeal). Each real meal offers its own
 // "Add"; "Other" holds foods with no matching meal, so it has none.
@@ -23,6 +25,7 @@ function MealList({
   onMove: (id: string, mealName: string) => void
   onEdit: (meal: Meal) => void
 }) {
+  const t = useT()
   const [dragging, setDragging] = useState<{ id: string; from: string } | null>(null)
   const [over, setOver] = useState<string | null>(null) // meal name under the pointer
 
@@ -52,22 +55,22 @@ function MealList({
           }`}
         >
           <div className="mb-1.5 flex items-baseline justify-between gap-2">
-            <h3 className="text-xs font-semibold text-third">{group.name}</h3>
+            <h3 className="text-xs font-semibold text-third">{group.name === OTHER_MEAL ? t.meals.other : group.name}</h3>
             <div className="flex items-baseline gap-3 text-xs text-third/60">
               {group.entries.length > 0 && (
                 <span className="text-third">
-                  <span className="text-third/60">Total </span>
-                  {summary(group.totals)}
+                  <span className="text-third/60">{t.meals.total} </span>
+                  {summary(group.totals, t)}
                 </span>
               )}
               {group.name !== OTHER_MEAL && (
                 <button
                   type="button"
                   onClick={() => onAdd(group.name)}
-                  aria-label={`Add food to ${group.name}`}
+                  aria-label={t.meals.addTo(group.name)}
                   className="font-medium transition hover:text-third"
                 >
-                  + Add
+                  {t.meals.addShort}
                 </button>
               )}
             </div>
@@ -75,17 +78,17 @@ function MealList({
 
           {group.entries.length === 0 ? (
             <p className="rounded-lg border border-dashed border-secondary/25 px-3 py-2 text-xs text-third/40">
-              Nothing logged
+              {t.meals.nothing}
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
               {group.entries.map((meal) => {
                 const details = [
-                  meal.amount != null && meal.unit ? formatAmount(meal.amount, meal.unit) : null,
-                  `${meal.calories} cal`,
-                  formatMacro(meal.proteinG, 'g P'),
-                  formatMacro(meal.fatG, 'g F'),
-                  formatMacro(meal.carbsG, 'g C'),
+                  meal.amount != null && meal.unit ? formatAmount(meal.amount, meal.unit, t) : null,
+                  `${meal.calories} ${t.units.cal}`,
+                  formatMacro(meal.proteinG, t.macros.gP),
+                  formatMacro(meal.fatG, t.macros.gF),
+                  formatMacro(meal.carbsG, t.macros.gC),
                 ].filter(Boolean)
 
                 return (
@@ -106,7 +109,7 @@ function MealList({
                     <button
                       type="button"
                       onClick={() => onEdit(meal)}
-                      aria-label={`${meal.description}, ${meal.calories} calories. Edit`}
+                      aria-label={t.meals.editFood(meal.description, meal.calories)}
                       className="flex w-full items-center justify-between gap-2 rounded-lg border border-secondary/25 px-3 py-2 text-left text-sm transition hover:border-secondary/60"
                     >
                       <span>

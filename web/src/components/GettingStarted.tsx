@@ -1,5 +1,6 @@
 import { onboardingSteps } from '@gainz/shared/onboarding'
 import { useMe, useWeights } from '../lib/sharedData'
+import { useT } from '../lib/i18n'
 
 const scrollToWeightCard = () =>
   document.getElementById('weight-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -9,6 +10,7 @@ const scrollToWeightCard = () =>
 // visibility from the data, so once the basics exist it just stops rendering,
 // and it stays quiet while loading or if a load failed.
 function GettingStarted({ onOpenProfile }: { onOpenProfile: () => void }) {
+  const t = useT()
   const me = useMe()
   const weights = useWeights()
 
@@ -18,7 +20,7 @@ function GettingStarted({ onOpenProfile }: { onOpenProfile: () => void }) {
   if (steps.every((step) => step.done)) return null
 
   const actions: Record<string, () => void> = { profile: onOpenProfile, body: scrollToWeightCard }
-  const actionLabels: Record<string, string> = { profile: 'Open profile', body: 'Go to weight' }
+  const actionLabels: Record<string, string> = { profile: t.onboarding.openProfile, body: t.onboarding.goToWeight }
 
   return (
     <section
@@ -26,11 +28,10 @@ function GettingStarted({ onOpenProfile }: { onOpenProfile: () => void }) {
       className="glow-card col-span-full rounded-2xl border border-secondary/40 bg-card/90 p-6 text-left shadow-2xl shadow-black/40 backdrop-blur sm:p-8"
     >
       <h2 id="getting-started-title" className="card-title">
-        Getting started
+        {t.onboarding.title}
       </h2>
       <p className="mt-1 text-xs text-third/60">
-        Two quick things unlock your calorie estimate and strength ratings. Then set your daily targets in
-        Today's macros below.
+        {t.onboarding.intro}
       </p>
 
       <ol className="mt-4 flex flex-col gap-2">
@@ -50,10 +51,10 @@ function GettingStarted({ onOpenProfile }: { onOpenProfile: () => void }) {
               </span>
               <div>
                 <p className={step.done ? 'text-third/60 line-through' : 'text-third'}>
-                  <span className="sr-only">{step.done ? 'Done: ' : 'To do: '}</span>
-                  {step.title}
+                  <span className="sr-only">{step.done ? t.onboarding.done : t.onboarding.toDo}</span>
+                  {t.onboarding.steps[step.key as 'profile' | 'body']}
                 </p>
-                {!step.done && <p className="text-xs text-third/60">Missing: {step.missing.join(', ')}</p>}
+                {!step.done && <p className="text-xs text-third/60">{t.onboarding.missing(step.missing.map((field) => t.onboarding.fields[field as keyof typeof t.onboarding.fields]).join(', '))}</p>}
               </div>
             </div>
             {!step.done && (

@@ -5,7 +5,8 @@ import type { SplitLog, WorkoutSet, WorkoutSplit } from '@gainz/shared/types'
 import { api } from '../api'
 import type { TrainingData } from '../queue'
 import { Card, ErrorText, Muted, Screen, Sheet, useAnimatedState } from '../ui'
-import { formatDate, REMOVE_NOTE } from './training/styles'
+import { formatDate } from './training/styles'
+import { useT } from '../i18n'
 import RoutineSummary from './training/RoutineSummary'
 import Logger from './training/Logger'
 import LogRow from './training/LogRow'
@@ -13,6 +14,7 @@ import LogEditor from './training/LogEditor'
 import RoutineEditor from './training/RoutineEditor'
 
 export default function TrainingScreen() {
+  const t = useT()
   // Same load as the web card: every routine and every log. The calendar and
   // history show all of them (each log with its own routine's days), so
   // switching routines never makes the past look empty.
@@ -42,14 +44,14 @@ export default function TrainingScreen() {
   return (
     <Screen>
       {!training.data && (
-        <Card title="Training">
-          {training.isPending && <Muted>Loading…</Muted>}
-          {training.isLoadingError && <ErrorText onPress={refresh}>Could not load your training: tap to retry</ErrorText>}
+        <Card title={t.tabs.training}>
+          {training.isPending && <Muted>{t.common.loading}</Muted>}
+          {training.isLoadingError && <ErrorText onPress={refresh}>{t.phone.trainingFailed}</ErrorText>}
         </Card>
       )}
 
       {training.data && (editingRoutine || !split) && (
-        <Card title={!split ? 'Choose a routine' : editingRoutine === 'edit' ? 'Edit routine' : 'New routine'}>
+        <Card title={!split ? t.phone.chooseRoutine : editingRoutine === 'edit' ? t.training.editRoutine : t.training.newRoutine}>
           <RoutineEditor
             editing={editingRoutine === 'edit' && split ? split : undefined}
             loggedDays={new Set(logs.filter((l) => l.splitId === split?.id).map((l) => l.dayIndex))}
@@ -66,7 +68,7 @@ export default function TrainingScreen() {
       )}
 
       {split && (
-        <Sheet visible={historyOpen || !!openLog} title={openLog ? formatDate(openLog.loggedAt) : 'Recent days'} onClose={closeSheet}>
+        <Sheet visible={historyOpen || !!openLog} title={openLog ? formatDate(openLog.loggedAt, t.locale) : t.phone.recentDays} onClose={closeSheet}>
           {openLog && openLogRoutine ? (
             <LogEditor key={openLog.id} split={openLogRoutine} log={openLog} sets={sets.data} onClose={closeSheet} />
           ) : (
@@ -74,7 +76,7 @@ export default function TrainingScreen() {
               {logs.slice(0, 14).map((log) => (
                 <LogRow key={log.id} split={routineOf(splits, log) ?? split} log={log} onEdit={() => setOpenLogId(log.id)} />
               ))}
-              <Muted>{REMOVE_NOTE}</Muted>
+              <Muted>{t.phone.removeNote}</Muted>
             </>
           )}
         </Sheet>

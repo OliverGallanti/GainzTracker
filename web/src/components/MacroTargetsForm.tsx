@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import type { MacroGoal, Sex } from '@gainz/shared/types'
 import { api } from '../lib/api'
-import { ADULT_AGE, PROTEIN_RANGE_TEXT, suggestMacros, tdeePresets, type Goal } from '@gainz/shared/macroSplit'
+import { ADULT_AGE, suggestMacros, tdeePresets, type Goal } from '@gainz/shared/macroSplit'
 import { useSubmit } from '../lib/useSubmit'
-
-const FIELD_LABELS = { proteinG: 'Protein (g)', fatG: 'Fat (g)', carbsG: 'Carbs (g)' }
+import { useT } from '../lib/i18n'
 
 // Owns its own draft state: it only mounts when the card enters edit mode, so
 // seeding from `goal` at mount reproduces the old "startEditTargets" behavior.
@@ -27,6 +26,7 @@ function MacroTargetsForm({
   onSaved: () => void
   onCancel: () => void
 }) {
+  const t = useT()
   const [form, setForm] = useState({
     proteinG: goal?.proteinG ?? '',
     fatG: goal?.fatG ?? '',
@@ -50,7 +50,7 @@ function MacroTargetsForm({
       }),
     })
     onSaved()
-  }, 'Could not save your targets: please check the values and try again')
+  }, t.targets.saveFailed)
 
   // Atwater factors (4 kcal/g protein & carbs, 9 kcal/g fat) — a live
   // suggestion, not a lock: it keeps recomputing until the calorie field
@@ -92,26 +92,25 @@ function MacroTargetsForm({
   }
 
   const suggestHint = isMinor
-    ? 'Suggestions are for adults. If you are under 18, ask a doctor or dietitian for targets.'
+    ? t.targets.minor
     : bodyweight == null
-      ? 'Log your weight to get a suggestion.'
+      ? t.targets.needWeight
       : !(calories > 0)
-        ? 'Choose or enter a calorie target first.'
+        ? t.targets.needCalories
         : null
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div>
-        <p className="text-xs font-medium text-third">1. Daily calories</p>
+        <p className="text-xs font-medium text-third">{t.targets.step1}</p>
         {tdee == null ? (
           <p className="mt-1 text-xs text-third/60">
-            Set your sex, age, and activity level in Profile &amp; security, and log your weight and
-            height, to get a calorie estimate. Or enter a target yourself below.
+            {t.targets.noEstimate}
           </p>
         ) : (
           <>
             <p className="mt-1 text-xs text-third/60">
-              Estimated maintenance: <span className="text-third">{tdee} cal/day</span>
+              {t.targets.maintenance} <span className="text-third">{t.targets.perDay(tdee)}</span>
             </p>
             <div className={`mt-2 grid gap-2 ${presets.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}>
               {presets.map((preset) => (
@@ -122,9 +121,9 @@ function MacroTargetsForm({
                   disabled={!preset.available}
                   className="rounded-lg border border-secondary/40 px-2 py-1.5 text-center text-xs text-third transition hover:border-secondary active:scale-[0.98] disabled:opacity-40"
                 >
-                  <span className="block font-medium">{preset.label}</span>
+                  <span className="block font-medium">{t.targets.presets[preset.key]}</span>
                   <span className="block text-third/60">
-                    {preset.available ? `${preset.calories} cal` : 'not advised'}
+                    {preset.available ? `${preset.calories} ${t.units.cal}` : t.targets.notAdvised}
                   </span>
                 </button>
               ))}
@@ -133,7 +132,7 @@ function MacroTargetsForm({
         )}
 
         <label className="mt-3 flex items-center justify-between gap-3 text-sm">
-          <span className="text-third">Total calories (optional)</span>
+          <span className="text-third">{t.targets.totalOptional}</span>
           <input
             type="number"
             min="1"
@@ -148,16 +147,15 @@ function MacroTargetsForm({
         </label>
         {!calorieTargetTouched && form.calorieTarget && (
           <p className="mt-1 text-right text-xs text-third/60">
-            Auto-calculated from protein/fat/carbs: edit to override
+            {t.targets.auto}
           </p>
         )}
       </div>
 
       <div className="border-t border-secondary/25 pt-3">
-        <p className="text-xs font-medium text-third">2. Protein, fat and carbs</p>
+        <p className="text-xs font-medium text-third">{t.targets.step2}</p>
         <p className="mt-1 text-xs text-third/60">
-          1 g of protein = 4 cal, 1 g of carbs = 4 cal, 1 g of fat = 9 cal. A common protein range for
-          people who lift is {PROTEIN_RANGE_TEXT}, toward the higher end when cutting.
+          {t.targets.atwater}
         </p>
 
         <button
@@ -166,20 +164,19 @@ function MacroTargetsForm({
           disabled={!canSuggest}
           className="mt-2 w-full rounded-lg border border-secondary/40 px-3 py-2 text-xs font-medium text-third transition hover:border-secondary active:scale-[0.98] disabled:opacity-40"
         >
-          Suggest protein, fat and carbs
+          {t.targets.suggest}
         </button>
         {suggestHint && <p className="mt-1 text-xs text-third/60">{suggestHint}</p>}
         {suggested && (
           <p role="status" className="mt-1 text-xs text-third/60">
-            Filled in: protein {suggested.proteinPerKg} g per kg of your {suggested.weightKg} kg, fat about
-            25% of calories, and carbs for the rest. Change any of it before saving.
+            {t.targets.filled(suggested.proteinPerKg, suggested.weightKg)}
           </p>
         )}
 
         <div className="mt-3 flex flex-col gap-3">
           {(['proteinG', 'fatG', 'carbsG'] as const).map((field) => (
             <label key={field} className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-third">{FIELD_LABELS[field]}</span>
+              <span className="text-third">{t.macros.grams[field]}</span>
               <input
                 type="number"
                 min="1"
@@ -195,9 +192,7 @@ function MacroTargetsForm({
       </div>
 
       <p className="text-[11px] leading-snug text-third/60">
-        General guidance for healthy adults, not medical advice. Calorie estimate uses the Mifflin-St Jeor
-        formula; adjust based on real-world results. If you are pregnant, have a medical condition, or have a
-        history of disordered eating, talk to a doctor or dietitian first.
+        {t.targets.disclaimer}
       </p>
 
       <div className="flex gap-2">
@@ -206,14 +201,14 @@ function MacroTargetsForm({
           disabled={saving}
           className="flex-1 rounded-lg bg-third px-4 py-2 text-sm font-medium text-main transition hover:bg-third/90 disabled:opacity-60 active:scale-[0.98]"
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t.common.saving : t.common.save}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-lg border border-secondary/40 px-4 py-2 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
         >
-          Cancel
+          {t.common.cancel}
         </button>
       </div>
 

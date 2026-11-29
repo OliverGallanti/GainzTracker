@@ -1,10 +1,8 @@
 import { StyleSheet } from 'react-native'
 import { colors } from '../../theme'
 
-export const formatDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+export const formatDate = (iso: string, locale: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
 export const WEEK = [1, 2, 3, 4, 5, 6, 7]
-export const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-export const REMOVE_NOTE = 'Removing a day also removes any exercises logged on it.'
 
 export const styles = StyleSheet.create({
   strong: { fontWeight: '600', color: colors.text },

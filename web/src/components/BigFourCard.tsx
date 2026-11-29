@@ -9,16 +9,12 @@ import BigFourProgress from './BigFourProgress'
 import BigFourLogList from './BigFourLogList'
 import BigFourLiftForm from './BigFourLiftForm'
 import BigFourGoalsForm from './BigFourGoalsForm'
-
-const HELP_TEXT =
-  'Ranked by your most recent lift, not your all-time best. The icon is your strength level ' +
-  '(Beginner → Elite) - your lift as a multiple of your latest logged bodyweight, against standard ' +
-  "ratios for your sex. The chart's faint lines mark the Novice/Intermediate/Advanced/Elite " +
-  'weights for you specifically, so you can see what to aim for next.'
+import { useT } from '../lib/i18n'
 
 // Reuses the existing (previously frontend-less) /api/workout-sets — a plain
 // exerciseName + weightKg + reps log, exactly the shape this needs.
 function BigFourCard() {
+  const t = useT()
   const [mode, setMode] = useState('view') // 'view' | 'log' | 'editGoals'
   const [showHelp, setShowHelp] = useState(false)
 
@@ -74,12 +70,12 @@ function BigFourCard() {
     <div className="glow-card col-span-full w-full rounded-2xl border border-secondary/40 bg-card/90 p-6 text-left shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex items-center gap-1.5">
-          <h2 className="card-title">Big 4</h2>
+          <h2 className="card-title">{t.lifts.title}</h2>
           <button
             type="button"
             onClick={() => setShowHelp((v) => !v)}
             aria-expanded={showHelp}
-            aria-label="What does this card show?"
+            aria-label={t.lifts.helpLabel}
             className="flex h-4 w-4 items-center justify-center rounded-full border border-secondary/40 text-[10px] font-semibold text-third/60 transition hover:border-secondary hover:text-third"
           >
             ?
@@ -92,24 +88,24 @@ function BigFourCard() {
             className="btn btn-secondary"
           >
             <Dumbbell size={14} />
-            Log lift
+            {t.lifts.log}
           </button>
         )}
       </div>
 
       {showHelp && (
         <p className="mb-4 rounded-lg border border-secondary/25 bg-main/40 px-3 py-2 text-xs text-third/60">
-          {HELP_TEXT}
+          {t.lifts.help}
         </p>
       )}
 
-      {isLoading && !loadError && <p className="text-xs text-third/60">Loading…</p>}
+      {isLoading && !loadError && <p className="text-xs text-third/60">{t.common.loading}</p>}
 
       {loadError && (
         <p className="text-xs text-red-400">
-          Could not load your Big 4 data:{' '}
+          {t.lifts.loadFailed}{' '}
           <button type="button" onClick={retry} className="underline hover:no-underline">
-            retry
+            {t.common.retry}
           </button>
         </p>
       )}
@@ -134,11 +130,11 @@ function BigFourCard() {
                     <span className={`font-semibold ${latest ? 'text-third' : 'text-third/40'}`}>
                       {latest ? `#${i + 1}` : '—'}
                     </span>
-                    {tier && <span title={tier.label}>{tier.icon}</span>}
+                    {tier && <span title={t.lifts.tiers[tier.label as keyof typeof t.lifts.tiers] ?? tier.label}>{tier.icon}</span>}
                   </span>
-                  <span className={`text-sm ${latest ? 'text-third' : 'text-third/60'}`}>{name}</span>
+                  <span className={`text-sm ${latest ? 'text-third' : 'text-third/60'}`}>{t.lifts.names[name as keyof typeof t.lifts.names] ?? name}</span>
                   <span className={latest ? 'text-lg font-semibold text-third' : 'text-xs text-third/60'}>
-                    {latest ? `${latest.weightKg}kg${latest.reps ? ` × ${latest.reps}` : ''}` : 'Not logged yet'}
+                    {latest ? `${latest.weightKg}kg${latest.reps ? ` × ${latest.reps}` : ''}` : t.lifts.notLogged}
                   </span>
                 </button>
               </li>
@@ -147,7 +143,7 @@ function BigFourCard() {
 
           {sex === null && sets?.length > 0 && (
             <p className="mt-2 text-xs text-third/60">
-              Set your sex in Profile &amp; security to see strength-level ratings.
+              {t.lifts.needSex}
             </p>
           )}
 

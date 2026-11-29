@@ -10,10 +10,12 @@ import { QUEUED, useQueued, useUnsyncedIds, type AddWeightVars, type RemoveVars,
 import { useMe, useWeights } from '../queries'
 import { Text, Button, Card, Chip, ErrorText, Field, Muted, Screen, Sheet, Unsynced, styles as ui, useAnimatedState } from '../ui'
 import Calendar from './training/Calendar'
+import { useT } from '../i18n'
 
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const formatDate = (iso: string, locale: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function WeightScreen() {
+  const t = useT()
   const me = useMe()
   const weights = useWeights()
   // The form: logging a new weigh-in, or editing one. Closed = null.
@@ -33,39 +35,39 @@ export default function WeightScreen() {
   const loggedDays = new Set(entries.map((e) => new Date(e.loggedAt).toDateString()))
   const onDay = entries.filter((e) => new Date(e.loggedAt).toDateString() === day.toDateString())
   const removeEntry = (entry: WeightEntry) =>
-    remove.mutate({ label: `Remove ${entry.weightKg} kg`, path: `/api/weights/${entry.id}`, cacheKey: ['weights'], id: entry.id })
-  const goals = [me.data?.weightGoalKg && `${me.data.weightGoalKg} kg`, me.data?.bodyFatGoalPercent && `${me.data.bodyFatGoalPercent}% body fat`]
+    remove.mutate({ label: t.phone.removeNamed(`${entry.weightKg} kg`), path: `/api/weights/${entry.id}`, cacheKey: ['weights'], id: entry.id })
+  const goals = [me.data?.weightGoalKg && `${me.data.weightGoalKg} kg`, me.data?.bodyFatGoalPercent && t.phone.bodyFatGoalShort(me.data.bodyFatGoalPercent)]
     .filter(Boolean)
     .join(' · ')
 
   return (
     <Screen>
-      <Card title="Weight" right={entries.length > 0 ? <Button label="History" icon={History} variant="small" onPress={() => setHistoryOpen(true)} /> : null}>
-        {(weights.isPending || me.isPending) && <Muted>Loading…</Muted>}
+      <Card title={t.weight.title} right={entries.length > 0 ? <Button label={t.phone.history} icon={History} variant="small" onPress={() => setHistoryOpen(true)} /> : null}>
+        {(weights.isPending || me.isPending) && <Muted>{t.common.loading}</Muted>}
         {(weights.isLoadingError || me.isLoadingError) && (
           <ErrorText onPress={() => void Promise.all([weights.refetch(), me.refetch()])}>
-            Could not load your weight: tap to retry
+            {t.phone.weightFailed}
           </ErrorText>
         )}
 
         {weights.data && me.data && (
           <>
             <View style={styles.stats}>
-              <Stat label="Latest" value={latest ? `${latest.weightKg} kg` : '–'} />
-              <Stat label="Body fat" value={latestBodyFat != null ? `${latestBodyFat}%` : '–'} />
-              <Stat label="BMI" value={bmi != null ? bmi.toFixed(1) : '–'} />
+              <Stat label={t.phone.latestWeight} value={latest ? `${latest.weightKg} kg` : '–'} />
+              <Stat label={t.weight.bodyFat} value={latestBodyFat != null ? `${latestBodyFat}%` : '–'} />
+              <Stat label={t.weight.bmi} value={bmi != null ? bmi.toFixed(1) : '–'} />
             </View>
-            {goals ? <Muted>Goal: {goals}</Muted> : null}
+            {goals ? <Muted>{t.weight.goal} {goals}</Muted> : null}
             <Calendar
-              mark={(date) => (loggedDays.has(date.toDateString()) ? { filled: true, note: 'weighed in' } : undefined)}
+              mark={(date) => (loggedDays.has(date.toDateString()) ? { filled: true, note: t.weight.weighedIn } : undefined)}
               selected={day}
               onSelect={(date) => {
                 setPicked(date)
                 setForm(null)
               }}
             />
-            <Text style={styles.strong}>{dayLabel(day)}</Text>
-            {onDay.length === 0 && !form && <Muted>No weigh-in on this day.</Muted>}
+            <Text style={styles.strong}>{dayLabel(day, t)}</Text>
+            {onDay.length === 0 && !form && <Muted>{t.weight.noneOnDay}</Muted>}
             {onDay.map((entry) =>
               form?.editing?.id === entry.id ? null : (
                 <View key={entry.id} style={styles.row}>
@@ -75,8 +77,8 @@ export default function WeightScreen() {
                     </Text>
                     {unsynced.has(entry.id) && <Unsynced />}
                   </View>
-                  <Button label="Edit" variant="small" onPress={() => setForm({ editing: entry })} accessibilityLabel={`Edit ${entry.weightKg} kg`} />
-                  <Button label="Remove" variant="small" onPress={() => removeEntry(entry)} accessibilityLabel={`Remove ${entry.weightKg} kg`} />
+                  <Button label={t.common.edit} variant="small" onPress={() => setForm({ editing: entry })} accessibilityLabel={t.logFood.editNamed(`${entry.weightKg} kg`)} />
+                  <Button label={t.common.remove} variant="small" onPress={() => removeEntry(entry)} accessibilityLabel={t.phone.removeNamed(`${entry.weightKg} kg`)} />
                 </View>
               ),
             )}
@@ -89,7 +91,7 @@ export default function WeightScreen() {
                 onDone={() => setForm(null)}
               />
             ) : (
-              <Button label={picked ? `Log weight on ${dayLabel(day)}` : 'Log weight'} icon={Scale} onPress={() => setForm({})} />
+              <Button label={picked ? t.weight.logOn(dayLabel(day, t)) : t.weight.log} icon={Scale} onPress={() => setForm({})} />
             )}
           </>
         )}
@@ -99,21 +101,21 @@ export default function WeightScreen() {
         <ProgressChart entries={entries} weightGoal={me.data.weightGoalKg} bodyFatGoal={me.data.bodyFatGoalPercent} />
       )}
 
-      <Sheet visible={historyOpen} title="History" onClose={() => setHistoryOpen(false)}>
+      <Sheet visible={historyOpen} title={t.phone.history} onClose={() => setHistoryOpen(false)}>
         {entries.slice(0, 30).map((entry) => (
           <View key={entry.id} style={styles.row}>
             <View style={{ flex: 1 }}>
               <Text style={ui.text}>
                 {entry.weightKg} kg{entry.bodyFatPercent != null ? ` · ${entry.bodyFatPercent}%` : ''}
               </Text>
-              <Muted>{formatDate(entry.loggedAt)}</Muted>
+              <Muted>{formatDate(entry.loggedAt, t.locale)}</Muted>
               {unsynced.has(entry.id) && <Unsynced />}
             </View>
             <Button
-              label="Remove"
+              label={t.common.remove}
               variant="small"
               onPress={() => removeEntry(entry)}
-              accessibilityLabel={`Remove ${entry.weightKg} kg from ${formatDate(entry.loggedAt)}`}
+              accessibilityLabel={t.phone.removeNamed(`${entry.weightKg} kg, ${formatDate(entry.loggedAt, t.locale)}`)}
             />
           </View>
         ))}
@@ -127,7 +129,7 @@ const RANGES = [
   { key: '3M', days: 90 },
   { key: '6M', days: 182 },
   { key: '1Y', days: 365 },
-  { key: 'All', days: null },
+  { key: 'All', days: null }, // shown as t.weight.all
 ] as const
 
 // Weight or body fat over a chosen window; the stats above always use the full history.
@@ -140,6 +142,7 @@ function ProgressChart({
   weightGoal: number | null
   bodyFatGoal: number | null
 }) {
+  const t = useT()
   const [series, setSeries] = useState<'weight' | 'bodyFat'>('weight')
   const [range, setRange] = useState<(typeof RANGES)[number]['key']>('1Y')
   // Pinned once per mount so the window doesn't drift between renders.
@@ -155,24 +158,24 @@ function ProgressChart({
       : inRange.flatMap((e) => (e.bodyFatPercent != null ? [{ loggedAt: e.loggedAt, value: e.bodyFatPercent }] : []))
 
   return (
-    <Card title="Progress">
+    <Card title={t.phone.progress}>
       {hasBodyFat && (
         <View style={ui.chips}>
-          <Chip label="Weight" selected={series === 'weight'} onPress={() => setSeries('weight')} />
-          <Chip label="Body fat" selected={series === 'bodyFat'} onPress={() => setSeries('bodyFat')} />
+          <Chip label={t.weight.modes.weight} selected={series === 'weight'} onPress={() => setSeries('weight')} />
+          <Chip label={t.weight.modes.bodyFat} selected={series === 'bodyFat'} onPress={() => setSeries('bodyFat')} />
         </View>
       )}
       <View style={ui.chips}>
         {RANGES.map((r) => (
-          <Chip key={r.key} label={r.key} selected={range === r.key} onPress={() => setRange(r.key)} />
+          <Chip key={r.key} label={r.key === 'All' ? t.weight.all : r.key} selected={range === r.key} onPress={() => setRange(r.key)} />
         ))}
       </View>
       {points.length === 0 ? (
-        <Muted>Nothing logged in this range.</Muted>
+        <Muted>{t.weight.noneInRange}</Muted>
       ) : series === 'weight' ? (
-        <LineChart data={points} unit="kg" goal={weightGoal} label="Weight" />
+        <LineChart data={points} unit="kg" goal={weightGoal} label={t.weight.modes.weight} />
       ) : (
-        <LineChart data={points} unit="%" goal={bodyFatGoal} label="Body fat" />
+        <LineChart data={points} unit="%" goal={bodyFatGoal} label={t.weight.modes.bodyFat} />
       )}
     </Card>
   )
@@ -191,6 +194,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 // for only while it's missing: BMI and the calorie estimate need it. The writes
 // are queued (see queue.ts), height first: one queue, sent in order.
 function LogWeightForm({ askHeight, day, editing, onDone }: { askHeight: boolean; day: Date; editing?: WeightEntry; onDone: () => void }) {
+  const t = useT()
   const [form, setForm] = useState({
     weightKg: editing ? String(editing.weightKg) : '',
     bodyFatPercent: editing?.bodyFatPercent != null ? String(editing.bodyFatPercent) : '',
@@ -202,7 +206,7 @@ function LogWeightForm({ askHeight, day, editing, onDone }: { askHeight: boolean
 
   const save = () => {
     if (askHeight && form.heightCm) {
-      updateMe.mutate({ label: 'Height', changes: { heightCm: Number(form.heightCm) } })
+      updateMe.mutate({ label: t.phone.height, changes: { heightCm: Number(form.heightCm) } })
     }
     const values = { weightKg: Number(form.weightKg), bodyFatPercent: form.bodyFatPercent ? Number(form.bodyFatPercent) : null }
     if (editing) {
@@ -216,15 +220,15 @@ function LogWeightForm({ askHeight, day, editing, onDone }: { askHeight: boolean
   return (
     <View style={{ gap: 12 }}>
       <View style={[ui.row, { flexWrap: 'wrap' }]}>
-        <Field label="Weight (kg)" value={form.weightKg} onChange={(v) => setForm({ ...form, weightKg: v })} numeric />
-        <Field label="Body fat % (optional)" value={form.bodyFatPercent} onChange={(v) => setForm({ ...form, bodyFatPercent: v })} numeric />
-        {askHeight && <Field label="Height (cm)" value={form.heightCm} onChange={(v) => setForm({ ...form, heightCm: v })} numeric />}
+        <Field label={t.weight.weightKg} value={form.weightKg} onChange={(v) => setForm({ ...form, weightKg: v })} numeric />
+        <Field label={t.weight.bodyFatOptional} value={form.bodyFatPercent} onChange={(v) => setForm({ ...form, bodyFatPercent: v })} numeric />
+        {askHeight && <Field label={t.weight.heightCm} value={form.heightCm} onChange={(v) => setForm({ ...form, heightCm: v })} numeric />}
       </View>
       <View style={ui.row}>
         <View style={{ flex: 1 }}>
-          <Button label="Save" onPress={save} disabled={!(Number(form.weightKg) > 0)} />
+          <Button label={t.common.save} onPress={save} disabled={!(Number(form.weightKg) > 0)} />
         </View>
-        <Button label="Cancel" variant="secondary" onPress={onDone} />
+        <Button label={t.common.cancel} variant="secondary" onPress={onDone} />
       </View>
     </View>
   )

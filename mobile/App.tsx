@@ -15,6 +15,7 @@ import { CACHE_MAX_AGE_MS, CACHE_VERSION, persister } from './src/offline'
 import { reapplyQueuedWrites, registerQueuedMutations, shouldSaveMutation } from './src/queue'
 import { colors } from './src/theme'
 import { Button, ErrorBoundary, ErrorText, Muted, Text } from './src/ui'
+import { useT } from './src/i18n'
 
 // Outside any component, so it runs before the system splash can go away.
 void SplashScreen.preventAutoHideAsync()
@@ -30,6 +31,7 @@ const hideSplash = () => void SplashScreen.hideAsync().catch(() => {})
 // writes and a live workout; the account and everything on the server stay).
 function AppError({ error }: { error: Error }) {
   useEffect(hideSplash, [])
+  const t = useT()
   const restart = () => void Updates.reloadAsync().catch(() => {})
   const reset = async () => {
     await Promise.resolve(persister.removeClient()).catch(() => {})
@@ -38,11 +40,11 @@ function AppError({ error }: { error: Error }) {
   }
   return (
     <View style={styles.error}>
-      <Text style={styles.errorTitle}>Something went wrong</Text>
+      <Text style={styles.errorTitle}>{t.phone.wentWrong}</Text>
       <ErrorText>{error.message}</ErrorText>
-      <Muted>If restarting doesn't help, reset what's saved on this phone. Your account and everything already synced stay; writes still waiting to sync are lost.</Muted>
-      <Button label="Restart" onPress={restart} />
-      <Button label="Reset saved data and restart" variant="secondary" onPress={() => void reset()} />
+      <Muted>{t.phone.resetHint}</Muted>
+      <Button label={t.phone.restart} onPress={restart} />
+      <Button label={t.phone.reset} variant="secondary" onPress={() => void reset()} />
     </View>
   )
 }

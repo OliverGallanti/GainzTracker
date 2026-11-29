@@ -12,13 +12,16 @@ import { useMe, useWeights } from '../queries'
 import { QUEUED, useQueued, useUnsyncedIds, type AddSetVars, type RemoveVars, type SetLiftGoalsVars } from '../queue'
 import { colors } from '../theme'
 import { Text, Button, Card, Chip, ErrorText, Field, Muted, Screen, Sheet, Unsynced, styles as ui, useAnimatedState } from '../ui'
+import { useT } from '../i18n'
 
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const formatDate = (iso: string, locale: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
 const describe = (set: WorkoutSet) => `${set.weightKg ?? '–'} kg${set.reps ? ` × ${set.reps}` : ''}`
 
 // The web Big 4 card, phone-sized: ranked by each lift's most recent entry (not
 // the all-time best), rated against bodyweight with the shared strength standards.
 export default function BigFourScreen() {
+  const t = useT()
+  const liftName = (name: string) => t.lifts.names[name as keyof typeof t.lifts.names] ?? name
   const me = useMe()
   const weights = useWeights()
   const sets = useQuery({ queryKey: ['workoutSets'], queryFn: () => api<WorkoutSet[]>('/api/workout-sets') }) // newest first
@@ -46,9 +49,9 @@ export default function BigFourScreen() {
 
   return (
     <Screen>
-      <Card title="Big 4" right={loaded && mode === 'view' ? <Button label="Log lift" icon={Dumbbell} variant="small" onPress={() => setMode('log')} /> : null}>
-        {!loaded && !(sets.isLoadingError || goals.isLoadingError) && <Muted>Loading…</Muted>}
-        {(sets.isLoadingError || goals.isLoadingError) && <ErrorText onPress={refresh}>Could not load your lifts: tap to retry</ErrorText>}
+      <Card title={t.lifts.title} right={loaded && mode === 'view' ? <Button label={t.lifts.log} icon={Dumbbell} variant="small" onPress={() => setMode('log')} /> : null}>
+        {!loaded && !(sets.isLoadingError || goals.isLoadingError) && <Muted>{t.common.loading}</Muted>}
+        {(sets.isLoadingError || goals.isLoadingError) && <ErrorText onPress={refresh}>{t.phone.liftsFailed}</ErrorText>}
 
         {loaded && mode === 'log' && <LogLiftForm initialLift={selected} onDone={() => setMode('view')} />}
         {loaded && mode === 'goals' && <GoalsForm goals={goals.data} onDone={() => setMode('view')} />}
@@ -62,79 +65,79 @@ export default function BigFourScreen() {
                   onPress={() => setSelected(name)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: selected === name }}
-                  accessibilityLabel={`${name}: ${latest ? `rank ${i + 1}, ${describe(latest)}${tier ? `, ${tier.label}` : ''}` : 'not logged yet'}`}
+                  accessibilityLabel={`${liftName(name)}: ${latest ? `${t.phone.rank(i + 1)}, ${describe(latest)}${tier ? `, ${t.lifts.tiers[tier.label as keyof typeof t.lifts.tiers] ?? tier.label}` : ''}` : t.lifts.notLogged}`}
                   style={[styles.tile, selected === name && styles.tileSelected]}
                 >
                   <View style={styles.tileTop}>
                     <Text style={latest ? styles.rank : ui.muted}>{latest ? `#${i + 1}` : '–'}</Text>
                     {tier && <Text>{tier.icon}</Text>}
                   </View>
-                  <Text style={latest ? ui.text : ui.muted}>{name}</Text>
-                  <Text style={latest ? styles.tileValue : ui.muted}>{latest ? describe(latest) : 'Not logged yet'}</Text>
+                  <Text style={latest ? ui.text : ui.muted}>{liftName(name)}</Text>
+                  <Text style={latest ? styles.tileValue : ui.muted}>{latest ? describe(latest) : t.lifts.notLogged}</Text>
                 </Pressable>
               ))}
             </View>
 
-            {sex == null && bigFourSets.length > 0 && <Muted>Set your sex in the Profile tab to see strength levels.</Muted>}
+            {sex == null && bigFourSets.length > 0 && <Muted>{t.phone.needSex}</Muted>}
 
             <View style={styles.detail}>
               <View style={styles.detailHeader}>
                 <Text style={ui.text}>
-                  {selected} goal: <Text style={styles.strong}>{goal ? `${goal} kg` : 'not set'}</Text>
+                  {t.phone.goalOf(liftName(selected))} <Text style={styles.strong}>{goal ? `${goal} kg` : t.lifts.notSet}</Text>
                 </Text>
-                <Button label={goal ? 'Edit goals' : 'Set goals'} icon={goal ? Pencil : Plus} variant="small" onPress={() => setMode('goals')} />
+                <Button label={goal ? t.weight.editGoals : t.weight.setGoals} icon={goal ? Pencil : Plus} variant="small" onPress={() => setMode('goals')} />
               </View>
-              {current.tier && <Text style={ui.text}>{current.tier.icon} {current.tier.label}</Text>}
+              {current.tier && <Text style={ui.text}>{current.tier.icon} {t.lifts.tiers[current.tier.label as keyof typeof t.lifts.tiers] ?? current.tier.label}</Text>}
               {history.length > 0 ? (
-                <LineChart data={history} unit="kg" goal={goal} referenceLines={levels} label={`${selected} progress`} />
+                <LineChart data={history} unit="kg" goal={goal} referenceLines={levels.map((level) => ({ ...level, label: t.lifts.tiers[level.label as keyof typeof t.lifts.tiers] ?? level.label }))} label={t.phone.progressOf(liftName(selected))} />
               ) : (
-                <Muted>No {selected} entries logged yet.</Muted>
+                <Muted>{t.lifts.noEntries(liftName(selected))}</Muted>
               )}
               {levels.length > 0 && (
                 <View style={{ gap: 2 }}>
-                  <Muted>Strength levels at your bodyweight ({bodyweight} kg):</Muted>
+                  <Muted>{t.phone.levelsAt(bodyweight ?? 0)}</Muted>
                   {levels.map((level) => (
                     <Text
                       key={level.label}
                       style={(current.latest?.weightKg ?? 0) >= level.value ? ui.text : ui.muted}
                     >
-                      {level.label}: {level.value} kg
+                      {t.lifts.tiers[level.label as keyof typeof t.lifts.tiers] ?? level.label}: {level.value} kg
                     </Text>
                   ))}
                 </View>
               )}
             </View>
 
-            {bigFourSets.length > 0 && <Button label="Recent lifts" icon={History} variant="secondary" onPress={() => setHistoryOpen(true)} />}
+            {bigFourSets.length > 0 && <Button label={t.phone.recentLifts} icon={History} variant="secondary" onPress={() => setHistoryOpen(true)} />}
           </>
         )}
       </Card>
 
-      <Sheet visible={historyOpen} title="Recent lifts" onClose={() => setHistoryOpen(false)}>
+      <Sheet visible={historyOpen} title={t.phone.recentLifts} onClose={() => setHistoryOpen(false)}>
         {bigFourSets.slice(0, 20).map((set) => (
           <View key={set.id} style={styles.row}>
             <View style={{ flex: 1 }}>
               <Text style={ui.text}>
-                {set.exerciseName} · {describe(set)}
+                {liftName(set.exerciseName)} · {describe(set)}
               </Text>
               <Muted>
-                {formatDate(set.performedAt)}
+                {formatDate(set.performedAt, t.locale)}
                 {set.rpe != null ? ` · ${formatEffort(set.rpe)}` : ''}
               </Muted>
               {unsynced.has(set.id) && <Unsynced />}
             </View>
             <Button
-              label="Remove"
+              label={t.common.remove}
               variant="small"
               onPress={() =>
                 remove.mutate({
-                  label: `Remove ${set.exerciseName} ${describe(set)}`,
+                  label: t.phone.removeNamed(`${liftName(set.exerciseName)} ${describe(set)}`),
                   path: `/api/workout-sets/${set.id}`,
                   cacheKey: ['workoutSets'],
                   id: set.id,
                 })
               }
-              accessibilityLabel={`Remove ${set.exerciseName} ${describe(set)} from ${formatDate(set.performedAt)}`}
+              accessibilityLabel={t.phone.removeNamed(`${liftName(set.exerciseName)} ${describe(set)}, ${formatDate(set.performedAt, t.locale)}`)}
             />
           </View>
         ))}
@@ -145,6 +148,7 @@ export default function BigFourScreen() {
 
 // Queued like the other writes (see queue.ts): shown straight away, sent when online.
 function LogLiftForm({ initialLift, onDone }: { initialLift: string; onDone: () => void }) {
+  const t = useT()
   const addSet = useQueued<AddSetVars>(QUEUED.addSet)
   const [lift, setLift] = useState(initialLift)
   const [weightKg, setWeightKg] = useState('')
@@ -160,26 +164,26 @@ function LogLiftForm({ initialLift, onDone }: { initialLift: string; onDone: () 
       rpe,
       performedAt: new Date().toISOString(),
     }
-    addSet.mutate({ label: `${lift} ${describe(set)}`, set })
+    addSet.mutate({ label: `${t.lifts.names[lift as keyof typeof t.lifts.names] ?? lift} ${describe(set)}`, set })
     onDone()
   }
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={ui.cardTitle}>Log lift</Text>
+      <Text style={ui.cardTitle}>{t.lifts.log}</Text>
       <View style={ui.chips}>
         {BIG_FOUR_LIFTS.map((name) => (
-          <Chip key={name} label={name} selected={lift === name} onPress={() => setLift(name)} />
+          <Chip key={name} label={t.lifts.names[name as keyof typeof t.lifts.names] ?? name} selected={lift === name} onPress={() => setLift(name)} />
         ))}
       </View>
       <View style={[ui.row, { flexWrap: 'wrap' }]}>
-        <Field label="Weight (kg)" value={weightKg} onChange={setWeightKg} numeric />
-        <Field label="Reps (optional)" value={reps} onChange={(v) => setReps(v.replace(/\D/g, ''))} keyboardType="number-pad" />
+        <Field label={t.weight.weightKg} value={weightKg} onChange={setWeightKg} numeric />
+        <Field label={t.lifts.repsOptional} value={reps} onChange={(v) => setReps(v.replace(/\D/g, ''))} keyboardType="number-pad" />
       </View>
       <View style={{ gap: 8 }}>
-        <Muted>{rpe == null ? 'Effort (optional): 10 means no reps left' : formatEffort(rpe)}</Muted>
+        <Muted>{rpe == null ? t.phone.effortHint : formatEffort(rpe)}</Muted>
         <View style={ui.chips}>
-          <Chip label="None" selected={rpe == null} onPress={() => setRpe(null)} style={styles.rpeCell} />
+          <Chip label={t.lifts.none} selected={rpe == null} onPress={() => setRpe(null)} style={styles.rpeCell} />
           {RPE_VALUES.map((value) => (
             <Chip
               key={value}
@@ -194,9 +198,9 @@ function LogLiftForm({ initialLift, onDone }: { initialLift: string; onDone: () 
       </View>
       <View style={ui.row}>
         <View style={{ flex: 1 }}>
-          <Button label="Add" onPress={save} disabled={!(Number(weightKg) > 0)} />
+          <Button label={t.common.add} onPress={save} disabled={!(Number(weightKg) > 0)} />
         </View>
-        <Button label="Cancel" variant="secondary" onPress={onDone} />
+        <Button label={t.common.cancel} variant="secondary" onPress={onDone} />
       </View>
     </View>
   )
@@ -204,6 +208,7 @@ function LogLiftForm({ initialLift, onDone }: { initialLift: string; onDone: () 
 
 // Only the lifts given a value are sent; an emptied field keeps its old goal, as on the web.
 function GoalsForm({ goals, onDone }: { goals: Record<string, number>; onDone: () => void }) {
+  const t = useT()
   const setGoals = useQueued<SetLiftGoalsVars>(QUEUED.setLiftGoals)
   const [form, setForm] = useState(() => Object.fromEntries(BIG_FOUR_LIFTS.map((name) => [name, goals[name] ? String(goals[name]) : ''])))
 
@@ -214,23 +219,23 @@ function GoalsForm({ goals, onDone }: { goals: Record<string, number>; onDone: (
   )
 
   const save = () => {
-    setGoals.mutate({ label: 'Lift goals', goals: changed })
+    setGoals.mutate({ label: t.phone.liftGoals, goals: changed })
     onDone()
   }
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={ui.cardTitle}>Lift goals</Text>
+      <Text style={ui.cardTitle}>{t.phone.liftGoals}</Text>
       <View style={[ui.row, { flexWrap: 'wrap' }]}>
         {BIG_FOUR_LIFTS.map((name) => (
-          <Field key={name} label={`${name} (kg)`} value={form[name]} onChange={(v) => setForm({ ...form, [name]: v })} numeric />
+          <Field key={name} label={`${t.lifts.names[name as keyof typeof t.lifts.names] ?? name} (kg)`} value={form[name]} onChange={(v) => setForm({ ...form, [name]: v })} numeric />
         ))}
       </View>
       <View style={ui.row}>
         <View style={{ flex: 1 }}>
-          <Button label="Save goals" onPress={save} disabled={Object.keys(changed).length === 0} />
+          <Button label={t.phone.saveGoals} onPress={save} disabled={Object.keys(changed).length === 0} />
         </View>
-        <Button label="Cancel" variant="secondary" onPress={onDone} />
+        <Button label={t.common.cancel} variant="secondary" onPress={onDone} />
       </View>
     </View>
   )

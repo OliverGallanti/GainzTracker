@@ -12,11 +12,13 @@ import TrainingCalendar from './TrainingCalendar'
 import { DayPill, DayStylePicker } from './DayStyle'
 import SessionEditor from './SessionEditor'
 import RoutineEditor from './RoutineEditor'
+import { useT } from '../lib/i18n'
 
 // Routine (which split you follow) and training log (did you follow it) live in
 // one card: the log is meaningless without the routine, and the routine alone
 // is only a name and a list of days.
 function TrainingLogCard() {
+  const t = useT()
   const [editingLog, setEditingLog] = useState<SplitLog | null>(null)
   const [editingRoutine, setEditingRoutine] = useState<'new' | 'edit' | null>(null) // a new routine, or an edit of the current one
   const [styling, setStyling] = useState<string | null>(null) // the day name whose picker is open
@@ -53,7 +55,7 @@ function TrainingLogCard() {
   const { submit: mutate, saving: busy, error } = useSubmit(async (change: () => Promise<unknown>) => {
     await change()
     reload()
-  }, 'Could not save that change: please try again')
+  }, t.logFood.saveFailed)
 
   // Only reachable while a routine is active (the controls render only then).
   const splitUrl = (path = '') => {
@@ -99,7 +101,7 @@ function TrainingLogCard() {
   // Removing a past routine deletes its training days too (they belong to it).
   const handleDeleteSplit = async (s: WorkoutSplit) => {
     const count = logs?.filter((l) => l.splitId === s.id).length ?? 0
-    if (count > 0 && !window.confirm(`Remove "${s.name}" and its ${count} training ${count === 1 ? 'day' : 'days'}? This can't be undone.`)) return
+    if (count > 0 && !window.confirm(t.training.removeRoutine(s.name, count))) return
     await api(`/api/workout-splits/${s.id}`, { method: 'DELETE' })
     reload()
   }
@@ -124,28 +126,28 @@ function TrainingLogCard() {
   return (
     <div ref={cardRef} className="glow-card w-full md:col-span-2 xl:col-span-1 rounded-2xl border border-secondary/40 bg-card/90 p-6 text-left shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="card-title">Training log</h2>
+        <h2 className="card-title">{t.training.title}</h2>
         {showLog && (
           <div className="flex gap-2">
             <button type="button" onClick={() => setEditingRoutine('edit')} className="btn btn-secondary">
               <Pencil size={14} />
-              Edit routine
+              {t.training.editRoutine}
             </button>
-            <button type="button" onClick={() => setEditingRoutine('new')} title="Starts a new routine; your history stays" className="btn btn-secondary">
+            <button type="button" onClick={() => setEditingRoutine('new')} title={t.training.newRoutineHint} className="btn btn-secondary">
               <Repeat size={14} />
-              New routine
+              {t.training.newRoutine}
             </button>
           </div>
         )}
       </div>
 
-      {isLoading && !loadError && <p className="text-xs text-third/60">Loading…</p>}
+      {isLoading && !loadError && <p className="text-xs text-third/60">{t.common.loading}</p>}
 
       {loadError && (
         <p className="text-xs text-red-400">
-          Could not load your training log:{' '}
+          {t.training.loadFailed}{' '}
           <button type="button" onClick={reload} className="underline hover:no-underline">
-            retry
+            {t.common.retry}
           </button>
         </p>
       )}
@@ -162,14 +164,14 @@ function TrainingLogCard() {
       {!isLoading && !editingRoutine && !split && (
         <div className="text-center">
           <p className="mb-3 text-xs text-third/60">
-            Create a routine to start tracking your training streak.
+            {t.training.noRoutine}
           </p>
           <button
             type="button"
             onClick={() => setEditingRoutine('new')}
             className="rounded-lg border border-secondary/40 px-4 py-2 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
           >
-            Create a routine
+            {t.training.createRoutine}
           </button>
         </div>
       )}
@@ -199,10 +201,10 @@ function TrainingLogCard() {
               />
             </div>
           ) : (
-            <p className="mt-1 text-[10px] text-third/60">Click a day to give it a colour and an icon.</p>
+            <p className="mt-1 text-[10px] text-third/60">{t.training.styleHint}</p>
           )}
           <label className="mt-2 mb-4 flex items-center gap-2 text-xs text-third/60">
-            Weekly goal
+            {t.training.weeklyGoal}
             <select
               value={goal}
               onChange={(e) => changeWeeklyGoal(Number(e.target.value))}
@@ -211,30 +213,30 @@ function TrainingLogCard() {
             >
               {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <option key={n} value={n}>
-                  {n} {n === 1 ? 'day' : 'days'}
+                  {t.training.days(n)}
                 </option>
               ))}
             </select>
-            a week
+            {t.training.aWeek}
           </label>
 
           <div className="mb-3 flex items-center justify-between">
             <p className="text-xs text-third/60">
               {targetIsToday
-                ? 'What are you training today?'
-                : `What did you train on ${target.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}?`}
+                ? t.training.whatToday
+                : t.training.whatOn(target.toLocaleDateString(t.locale, { weekday: 'short', month: 'short', day: 'numeric' }))}
             </p>
             <div className="text-right">
               <p className="text-2xl font-bold text-third">
                 {streak}
                 <span className="ml-1 text-sm font-normal text-third/60">
-                  {streak === 1 ? 'week' : 'weeks'}
+                  {t.training.weeks(streak)}
                 </span>
               </p>
-              <p className="text-xs text-third/60">streak</p>
+              <p className="text-xs text-third/60">{t.training.streak}</p>
               <p className="mt-1 flex items-center justify-end gap-1 text-xs text-third/60">
                 {goalMet && <Check size={12} className="text-third" />}
-                {thisWeekDays} of {goal} this week
+                {t.training.thisWeek(thisWeekDays, goal)}
               </p>
             </div>
           </div>
@@ -248,7 +250,7 @@ function TrainingLogCard() {
 
           {targetLogged && (
             <p className="mt-2 text-center text-xs text-third/60">
-              Already logged for {targetIsToday ? 'today' : 'that day'} — change it in the calendar below.
+              {targetIsToday ? t.training.alreadyToday : t.training.alreadyThatDay}
             </p>
           )}
 
@@ -279,7 +281,7 @@ function TrainingLogCard() {
 
       {!isLoading && !editingRoutine && pastSplits.length > 0 && (
         <div className="mt-4 border-t border-secondary/25 pt-3">
-          <p className="mb-2 text-xs text-third/60">Past routines</p>
+          <p className="mb-2 text-xs text-third/60">{t.training.pastRoutines}</p>
           <ul className="flex flex-col gap-2">
             {pastSplits.map((s) => (
               <li
@@ -292,7 +294,7 @@ function TrainingLogCard() {
                   onClick={() => handleDeleteSplit(s)}
                   className="text-xs font-medium text-third/60 transition hover:text-red-400"
                 >
-                  Remove
+                  {t.common.remove}
                 </button>
               </li>
             ))}

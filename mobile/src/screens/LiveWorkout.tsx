@@ -9,6 +9,7 @@ import { QUEUED, useQueued, type AddSetVars, type UpdateLogVars } from '../queue
 import { colors } from '../theme'
 import { Text, Button, Chip, Field, IconButton, Muted, Sheet, styles as ui, animateLayout } from '../ui'
 import { setWorkout, since, useNow, useWorkout, type LiveSet, type Workout } from '../workout'
+import { useT } from '../i18n'
 
 const REST_TARGETS = [60, 90, 120, 180]
 const num = (text: string) => (text.trim() && Number.isFinite(Number(text)) ? Number(text) : null)
@@ -27,6 +28,7 @@ export default function LiveWorkout() {
 
 function Session({ workout }: { workout: Workout }) {
   useKeepAwake() // the screen stays on while the workout is open
+  const t = useT()
   const now = useNow()
   const addSet = useQueued<AddSetVars>(QUEUED.addSet)
   const updateLog = useQueued<UpdateLogVars>(QUEUED.updateLog)
@@ -47,11 +49,11 @@ function Session({ workout }: { workout: Workout }) {
   // rest clock starts from here.
   const done = (e: number, s: number) => {
     if (!running) return
-    const t = Date.now()
+    const at = Date.now()
     const exercise = workout.exercises[e]
     const row = exercise.sets[s]
     const timing = {
-      durationSeconds: since(running.startedAt, t),
+      durationSeconds: since(running.startedAt, at),
       restSeconds: restStartedAt != null ? since(restStartedAt, running.startedAt) : null,
     }
     const set: WorkoutSet = {
@@ -61,10 +63,10 @@ function Session({ workout }: { workout: Workout }) {
       weightKg: num(row.weightKg),
       reps: num(row.reps),
       ...timing,
-      performedAt: new Date(t).toISOString(),
+      performedAt: new Date(at).toISOString(),
     }
-    addSet.mutate({ label: `${exercise.name} set ${s + 1}`, set })
-    changeSet(e, s, { done: timing }, { running: null, restStartedAt: t })
+    addSet.mutate({ label: t.phone.setOf(exercise.name, s + 1), set })
+    changeSet(e, s, { done: timing }, { running: null, restStartedAt: at })
   }
 
   const addSetRow = (e: number) => {
@@ -90,30 +92,30 @@ function Session({ workout }: { workout: Workout }) {
 
   const finish = () => {
     const minutes = Math.max(1, Math.round((Date.now() - workout.startedAt) / 60000))
-    updateLog.mutate({ label: `${workout.day}: ${minutes} min`, splitId: workout.splitId, logId: workout.logId, changes: { durationMinutes: minutes } })
+    updateLog.mutate({ label: `${workout.day}: ${t.training.minutes(minutes)}`, splitId: workout.splitId, logId: workout.logId, changes: { durationMinutes: minutes } })
     setWorkout(null)
   }
   const cancel = () =>
-    Alert.alert('Cancel workout?', 'Sets you already finished stay saved; the workout time is not.', [
-      { text: 'Keep going', style: 'cancel' },
-      { text: 'Cancel workout', style: 'destructive', onPress: () => setWorkout(null) },
+    Alert.alert(t.phone.cancelWorkoutQ, t.phone.cancelWorkoutNote, [
+      { text: t.phone.keepGoing, style: 'cancel' },
+      { text: t.phone.cancelWorkout, style: 'destructive', onPress: () => setWorkout(null) },
     ])
 
   return (
     <View style={{ gap: 16 }}>
       <View style={ui.row}>
-        <View style={styles.clock} accessible accessibilityLabel={`Workout time ${formatSeconds(since(workout.startedAt, now))}`}>
-          <Muted>Workout</Muted>
+        <View style={styles.clock} accessible accessibilityLabel={t.phone.workoutTime(formatSeconds(since(workout.startedAt, now)))}>
+          <Muted>{t.phone.workout}</Muted>
           <Text style={styles.clockNumber}>{formatSeconds(since(workout.startedAt, now))}</Text>
         </View>
         <View
           style={[styles.clock, rest != null && rest >= restTarget && styles.restOver]}
           accessible
           accessibilityLiveRegion="polite"
-          accessibilityLabel={rest == null ? 'Rest clock' : rest >= restTarget ? 'Rest over' : `Rest ${formatSeconds(rest)} of ${formatSeconds(restTarget)}`}
+          accessibilityLabel={rest == null ? t.phone.restClock : rest >= restTarget ? t.phone.restOver : t.phone.restOf(formatSeconds(rest), formatSeconds(restTarget))}
         >
           <Text style={rest != null && rest >= restTarget ? styles.restOverText : ui.muted}>
-            {rest == null ? 'Rest' : rest >= restTarget ? 'Rest over' : `Rest of ${formatSeconds(restTarget)}`}
+            {rest == null ? t.phone.rest : rest >= restTarget ? t.phone.restOver : t.phone.restTarget(formatSeconds(restTarget))}
           </Text>
           <Text style={[styles.clockNumber, rest != null && rest >= restTarget && styles.restOverText]}>{rest == null ? '–' : formatSeconds(rest)}</Text>
         </View>
@@ -125,12 +127,12 @@ function Session({ workout }: { workout: Workout }) {
             label={formatSeconds(seconds)}
             selected={restTarget === seconds}
             onPress={() => change({ restTarget: seconds })}
-            accessibilityLabel={`Rest ${seconds} seconds`}
+            accessibilityLabel={t.phone.restSeconds(seconds)}
           />
         ))}
       </View>
 
-      {workout.exercises.length === 0 && <Muted>Add your first exercise below. Next time this day is filled in from today.</Muted>}
+      {workout.exercises.length === 0 && <Muted>{t.phone.firstExercise}</Muted>}
 
       {workout.exercises.map((exercise, e) => (
         <View key={e} style={styles.exercise}>
@@ -146,7 +148,7 @@ function Session({ workout }: { workout: Workout }) {
                   <Text style={[ui.text, { flex: 1 }]}>
                     {s + 1}. {set.weightKg || '–'} kg × {set.reps || '–'}
                   </Text>
-                  <Muted>{describeTiming(set.done)}</Muted>
+                  <Muted>{describeTiming(set.done, t)}</Muted>
                 </View>
               )
             }
@@ -154,39 +156,39 @@ function Session({ workout }: { workout: Workout }) {
               <View key={s} style={[styles.setRow, isRunning && styles.setRunning]}>
                 <Text style={styles.setNumber}>{s + 1}</Text>
                 <Field label="kg" value={set.weightKg} onChange={(v) => changeSet(e, s, { weightKg: v })} numeric />
-                <Field label="Reps" value={set.reps} onChange={(v) => changeSet(e, s, { reps: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+                <Field label={t.phone.reps} value={set.reps} onChange={(v) => changeSet(e, s, { reps: v.replace(/\D/g, '') })} keyboardType="number-pad" />
                 {isRunning ? (
                   <View style={styles.setAction}>
                     <Text style={styles.strong}>{formatSeconds(since(running.startedAt, now))}</Text>
-                    <Button label="Done" icon={Check} variant="small" onPress={() => done(e, s)} accessibilityLabel={`Done, ${exercise.name} set ${s + 1}`} />
+                    <Button label={t.common.done} icon={Check} variant="small" onPress={() => done(e, s)} accessibilityLabel={`${t.common.done}, ${t.phone.setOf(exercise.name, s + 1)}`} />
                   </View>
                 ) : (
                   <View style={styles.setAction}>
                     <Button
-                      label="Start"
+                      label={t.phone.start}
                       icon={Play}
                       variant="small"
                       onPress={() => start(e, s)}
                       disabled={running != null}
-                      accessibilityLabel={`Start ${exercise.name} set ${s + 1}`}
+                      accessibilityLabel={`${t.phone.start}: ${t.phone.setOf(exercise.name, s + 1)}`}
                     />
-                    <IconButton icon={X} label={`Remove ${exercise.name} set ${s + 1}`} onPress={() => removeSetRow(e, s)} />
+                    <IconButton icon={X} label={t.phone.removeNamed(t.phone.setOf(exercise.name, s + 1))} onPress={() => removeSetRow(e, s)} />
                   </View>
                 )}
               </View>
             )
           })}
-          <Button label="Add set" icon={Plus} variant="small" onPress={() => addSetRow(e)} accessibilityLabel={`Add a set of ${exercise.name}`} />
+          <Button label={t.phone.addSet} icon={Plus} variant="small" onPress={() => addSetRow(e)} accessibilityLabel={t.phone.addSetOf(exercise.name)} />
         </View>
       ))}
 
       <View style={[ui.row, { alignItems: 'flex-end' }]}>
-        <Field label="New exercise" value={newExercise} onChange={setNewExercise} onSubmitEditing={addExercise} returnKeyType="done" />
-        <Button label="Add" icon={Plus} variant="secondary" onPress={addExercise} disabled={!newExercise.trim()} />
+        <Field label={t.phone.newExercise} value={newExercise} onChange={setNewExercise} onSubmitEditing={addExercise} returnKeyType="done" />
+        <Button label={t.common.add} icon={Plus} variant="secondary" onPress={addExercise} disabled={!newExercise.trim()} />
       </View>
 
-      <Button label="Finish workout" icon={Check} onPress={finish} disabled={running != null} />
-      <Button label="Cancel workout" variant="secondary" onPress={cancel} />
+      <Button label={t.phone.finishWorkout} icon={Check} onPress={finish} disabled={running != null} />
+      <Button label={t.phone.cancelWorkout} variant="secondary" onPress={cancel} />
     </View>
   )
 }

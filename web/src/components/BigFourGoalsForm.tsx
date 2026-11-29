@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../lib/api'
 import { BIG_FOUR_LIFTS } from '@gainz/shared/lifts'
 import { useSubmit } from '../lib/useSubmit'
+import { useT } from '../lib/i18n'
 
 // `goals` is { [liftName]: kg } a lift with no goal has no key.
 function BigFourGoalsForm({
@@ -9,6 +10,7 @@ function BigFourGoalsForm({
   onSaved,
   onCancel,
 }: { goals: Record<string, number> | undefined; onSaved: () => void; onCancel: () => void }) {
+  const t = useT()
   const [form, setForm] = useState(() =>
     Object.fromEntries(BIG_FOUR_LIFTS.map((name) => [name, goals?.[name] ?? ''])),
   )
@@ -27,13 +29,13 @@ function BigFourGoalsForm({
       ),
     })
     onSaved()
-  }, 'Could not save your goals: please check the values and try again')
+  }, t.weight.goalsFailed)
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       {BIG_FOUR_LIFTS.map((name) => (
         <label key={name} className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-third">{name} goal (kg)</span>
+          <span className="text-third">{t.lifts.goalFor(t.lifts.names[name as keyof typeof t.lifts.names] ?? name)}</span>
           <input
             type="number"
             min="1"
@@ -51,14 +53,14 @@ function BigFourGoalsForm({
           disabled={saving}
           className="flex-1 rounded-lg bg-third px-4 py-2 text-sm font-medium text-main transition hover:bg-third/90 disabled:opacity-60 active:scale-[0.98]"
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t.common.saving : t.common.save}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-lg border border-secondary/40 px-4 py-2 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
         >
-          Cancel
+          {t.common.cancel}
         </button>
       </div>
 

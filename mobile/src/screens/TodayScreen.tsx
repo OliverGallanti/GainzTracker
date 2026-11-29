@@ -13,10 +13,12 @@ import { Text, Button, Card, ErrorText, IconButton, Muted, Screen, Sheet, Unsync
 import LogFood from './LogFoodForm'
 import TargetsForm from './TargetsForm'
 import Calendar from './training/Calendar'
+import { useT } from '../i18n'
 
 // A day's macros (today unless an earlier day is picked): the same data and
 // grouping as the web card, phone-sized.
 export default function TodayScreen() {
+  const t = useT()
   const queryClient = useQueryClient()
   const [mode, setMode] = useAnimatedState<'view' | 'targets'>('view')
   // The Log food sheet: logging into a meal, or editing a logged food.
@@ -59,20 +61,20 @@ export default function TodayScreen() {
   return (
     <Screen>
       <View style={styles.dayNav}>
-        <IconButton icon={ChevronLeft} label="Previous day" onPress={() => go(addDays(day, -1))} />
+        <IconButton icon={ChevronLeft} label={t.common.previousDay} onPress={() => go(addDays(day, -1))} />
         <Pressable
           onPress={() => setCalendarOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel={`${dayLabel(day)}. Pick a day`}
+          accessibilityLabel={t.phone.pickDayLabel(dayLabel(day, t))}
           style={({ pressed }) => [styles.dayPick, pressed && ui.dim]}
         >
           <CalendarDays size={16} color={colors.muted} />
-          <Text style={ui.text}>{dayLabel(day)}</Text>
+          <Text style={ui.text}>{dayLabel(day, t)}</Text>
         </Pressable>
-        <IconButton icon={ChevronRight} label="Next day" disabled={isToday} onPress={() => go(addDays(day, 1))} />
+        <IconButton icon={ChevronRight} label={t.common.nextDay} disabled={isToday} onPress={() => go(addDays(day, 1))} />
       </View>
 
-      <Sheet visible={calendarOpen} title="Pick a day" onClose={() => setCalendarOpen(false)}>
+      <Sheet visible={calendarOpen} title={t.phone.pickDay} onClose={() => setCalendarOpen(false)}>
         <FoodCalendar
           selected={day}
           onSelect={(date) => {
@@ -83,14 +85,14 @@ export default function TodayScreen() {
       </Sheet>
 
       <Card
-        title={isToday ? "Today's macros" : `Macros · ${dayLabel(day)}`}
+        title={isToday ? t.food.todaysMacros : t.food.macrosOn(dayLabel(day, t))}
         // Targets aren't kept per day: a past day is shown against today's.
-        right={ready && mode === 'view' && goal && isToday ? <Button label="Targets" icon={Target} variant="small" onPress={() => setMode('targets')} /> : null}
+        right={ready && mode === 'view' && goal && isToday ? <Button label={t.phone.targets} icon={Target} variant="small" onPress={() => setMode('targets')} /> : null}
       >
-        {(today.isPending || me.isPending) && <Muted>Loading…</Muted>}
+        {(today.isPending || me.isPending) && <Muted>{t.common.loading}</Muted>}
         {(today.isLoadingError || me.isLoadingError) && (
           <ErrorText onPress={() => void Promise.all([today.refetch(), me.refetch()])}>
-            Could not load your macros: tap to retry
+            {t.phone.macrosFailed}
           </ErrorText>
         )}
 
@@ -100,21 +102,21 @@ export default function TodayScreen() {
 
         {ready && mode === 'view' && !goal && (
           <>
-            <Muted>Set your daily protein, fat and carb targets to start tracking.</Muted>
-            <Button label="Set your daily targets" icon={Target} onPress={() => setMode('targets')} />
+            <Muted>{t.food.noTargets}</Muted>
+            <Button label={t.food.setTargets} icon={Target} onPress={() => setMode('targets')} />
           </>
         )}
 
         {ready && mode === 'view' && goal && (
           <View style={{ gap: 12 }}>
-            <Bar label="Protein" value={totals.proteinG} target={goal.proteinG} unit="g" />
-            <Bar label="Fat" value={totals.fatG} target={goal.fatG} unit="g" />
-            <Bar label="Carbs" value={totals.carbsG} target={goal.carbsG} unit="g" />
-            {goal.calorieTarget != null && <Bar label="Calories" value={totals.calories} target={goal.calorieTarget} unit=" cal" />}
+            <Bar label={t.macros.protein} value={totals.proteinG} target={goal.proteinG} unit="g" />
+            <Bar label={t.macros.fat} value={totals.fatG} target={goal.fatG} unit="g" />
+            <Bar label={t.macros.carbs} value={totals.carbsG} target={goal.carbsG} unit="g" />
+            {goal.calorieTarget != null && <Bar label={t.macros.calories} value={totals.calories} target={goal.calorieTarget} unit={` ${t.units.cal}`} />}
           </View>
         )}
 
-        {ready && mode === 'view' && <Button label="Log food" icon={Utensils} onPress={() => setFood({ logMeal: nextMeal })} />}
+        {ready && mode === 'view' && <Button label={t.food.logFood} icon={Utensils} onPress={() => setFood({ logMeal: nextMeal })} />}
       </Card>
 
       {food && (
@@ -130,33 +132,33 @@ export default function TodayScreen() {
       {groups.map((group) => (
         <Card
           key={group.name}
-          title={group.name}
+          title={group.name === OTHER_MEAL ? t.meals.other : group.name}
           right={
             group.entries.length > 0 ? (
               <Muted>
-                {Math.round(group.totals.calories)} cal · {Math.round(group.totals.proteinG)}g P
+                {Math.round(group.totals.calories)} {t.units.cal} · {Math.round(group.totals.proteinG)}{t.macros.gP}
               </Muted>
             ) : null
           }
         >
-          {group.entries.length === 0 && <Text style={styles.faint}>Nothing logged</Text>}
+          {group.entries.length === 0 && <Text style={styles.faint}>{t.meals.nothing}</Text>}
           {group.entries.map((meal) => (
             <Pressable
               key={meal.id}
               onPress={() => setFood({ edit: meal })}
               accessibilityRole="button"
-              accessibilityLabel={`${meal.description}, ${meal.calories} calories. Edit`}
+              accessibilityLabel={t.meals.editFood(meal.description, meal.calories)}
               style={({ pressed }) => [styles.mealRow, pressed && ui.dim]}
             >
               <View style={{ flex: 1 }}>
                 <Text style={ui.text}>{meal.description}</Text>
                 <Muted>
                   {[
-                    meal.amount != null && meal.unit ? formatAmount(meal.amount, meal.unit) : null,
-                    `${meal.calories} cal`,
-                    formatMacro(meal.proteinG, 'g P'),
-                    formatMacro(meal.fatG, 'g F'),
-                    formatMacro(meal.carbsG, 'g C'),
+                    meal.amount != null && meal.unit ? formatAmount(meal.amount, meal.unit, t) : null,
+                    `${meal.calories} ${t.units.cal}`,
+                    formatMacro(meal.proteinG, t.macros.gP),
+                    formatMacro(meal.fatG, t.macros.gF),
+                    formatMacro(meal.carbsG, t.macros.gC),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -175,6 +177,7 @@ export default function TodayScreen() {
 // The month with the days that have food filled in. It's only mounted while the
 // sheet is open, so each open refetches the month.
 function FoodCalendar({ selected, onSelect }: { selected: Date; onSelect: (date: Date | null) => void }) {
+  const t = useT()
   const [month, setMonth] = useState(new Date(selected.getFullYear(), selected.getMonth(), 1))
   const days = useQuery({
     queryKey: ['mealDays', month.toDateString()],
@@ -190,24 +193,25 @@ function FoodCalendar({ selected, onSelect }: { selected: Date; onSelect: (date:
   return (
     <View style={{ gap: 12 }}>
       <Calendar
-        mark={(date) => (logged.has(date.toDateString()) ? { filled: true, note: 'food logged' } : undefined)}
+        mark={(date) => (logged.has(date.toDateString()) ? { filled: true, note: t.food.foodLogged } : undefined)}
         selected={selected}
         onSelect={onSelect}
         onMonth={setMonth}
       />
       {days.isLoadingError ? (
-        <ErrorText onPress={() => void days.refetch()}>Could not load the logged days: tap to retry</ErrorText>
+        <ErrorText onPress={() => void days.refetch()}>{t.phone.daysFailed}</ErrorText>
       ) : (
-        <Muted>Filled days have food logged. Pick one to see or change it.</Muted>
+        <Muted>{t.phone.filledDays}</Muted>
       )}
     </View>
   )
 }
 
 function Bar({ label, value, target, unit }: { label: string; value: number; target: number; unit: string }) {
+  const t = useT()
   const percent = target > 0 ? Math.min((value / target) * 100, 100) : 0
   return (
-    <View accessible accessibilityLabel={`${label}: ${Math.round(value)} of ${Math.round(target)}${unit}`}>
+    <View accessible accessibilityLabel={t.phone.barLabel(label, Math.round(value), `${Math.round(target)}${unit}`)}>
       <View style={styles.barLabels}>
         <Text style={ui.text}>{label}</Text>
         <Muted>

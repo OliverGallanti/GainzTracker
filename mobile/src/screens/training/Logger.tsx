@@ -9,7 +9,8 @@ import { Check, History, Timer } from '../../icons'
 import { QUEUED, useQueued, type LogDayVars } from '../../queue'
 import { Text, Button, Card, Muted, styles as ui, useAnimatedState } from '../../ui'
 import { setWorkout, startWorkout, useWorkout } from '../../workout'
-import { formatDate, REMOVE_NOTE, styles } from './styles'
+import { formatDate, styles } from './styles'
+import { useT } from '../../i18n'
 import { Tile } from './parts'
 import { DAY_ICON_COMPONENTS } from './dayStyle'
 import Calendar from './Calendar'
@@ -32,6 +33,7 @@ export default function Logger({
   onOpenLog: (logId: string) => void
   onOpenHistory: () => void
 }) {
+  const t = useT()
   const [pickedDate, setPickedDate] = useAnimatedState<Date | null>(null) // null: today
   const [picked, setPicked] = useState<number | null>(null)
   const own = logs.filter((l) => l.splitId === split.id)
@@ -53,7 +55,7 @@ export default function Logger({
     const loggedAt = pickedDate ? new Date(target.getFullYear(), target.getMonth(), target.getDate(), 12) : new Date()
     const id = randomUUID()
     logDay.mutate({
-      label: `${split.days[selected]} (${completed ? 'done' : 'skipped'})`,
+      label: `${split.days[selected]} (${completed ? t.training.done : t.training.skipped})`,
       splitId: split.id,
       log: { id, dayIndex: selected, completed, loggedAt: loggedAt.toISOString() },
       dayStart: target.toISOString(),
@@ -69,10 +71,10 @@ export default function Logger({
   // Not on a day logged under an older routine: its workout would use that routine's days.
   const live = !pickedDate && (!targetLog || (targetLog.completed && targetLog.splitId === split.id))
   const liveButton = workout ? (
-    <Button label={`Back to ${workout.day} workout`} icon={Timer} onPress={() => setWorkout({ ...workout, open: true })} />
+    <Button label={t.phone.backToWorkout(workout.day)} icon={Timer} onPress={() => setWorkout({ ...workout, open: true })} />
   ) : (
     <Button
-      label={targetLog ? 'Continue workout' : 'Start workout'}
+      label={targetLog ? t.phone.continueWorkout : t.phone.startWorkout}
       icon={Timer}
       disabled={!sets}
       onPress={() => (targetLog ? startWorkout(split, targetLog, logs, sets ?? []) : log(true, true))}
@@ -85,14 +87,14 @@ export default function Logger({
         mark={(date) => {
           const day = logOnDay(logs, date)
           const routine = day && routineFor(day)
-          return day && routine && { filled: day.completed, note: day.completed ? `${routine.days[day.dayIndex]} done` : 'skipped', color: dayColor(routine, day.dayIndex) }
+          return day && routine && { filled: day.completed, note: day.completed ? t.training.dayDone(routine.days[day.dayIndex]) : t.training.skippedNote, color: dayColor(routine, day.dayIndex) }
         }}
         selected={target}
         onSelect={setPickedDate}
       />
       <View style={styles.legend}>
         <View style={[styles.legendSwatch, styles.dayDone]} />
-        <Muted>Done</Muted>
+        <Muted>{t.training.done}</Muted>
         {uniqueDays(split.days).map(({ label, index }) =>
           dayColor(split, index) ? (
             <View key={index} style={styles.legend}>
@@ -102,9 +104,9 @@ export default function Logger({
           ) : null,
         )}
         <View style={[styles.legendSwatch, styles.daySkipped]} />
-        <Muted>Skipped</Muted>
+        <Muted>{t.training.skipped}</Muted>
         <View style={{ flex: 1 }} />
-        {logs.length > 0 && <Button label="Recent days" icon={History} variant="small" onPress={onOpenHistory} />}
+        {logs.length > 0 && <Button label={t.phone.recentDays} icon={History} variant="small" onPress={onOpenHistory} />}
       </View>
 
       <View style={styles.divider} />
@@ -113,12 +115,12 @@ export default function Logger({
         <>
           <LogRow split={targetRoutine} log={targetLog} onEdit={() => onOpenLog(targetLog.id)} />
           {live && liveButton}
-          <Muted>{REMOVE_NOTE}</Muted>
+          <Muted>{t.phone.removeNote}</Muted>
         </>
       ) : (
         <>
           <Text style={styles.question} accessibilityRole="header">
-            {pickedDate ? `What did you train on ${formatDate(target.toISOString())}?` : 'What are you training today?'}
+            {pickedDate ? t.training.whatOn(formatDate(target.toISOString(), t.locale)) : t.training.whatToday}
           </Text>
           <View style={ui.chips}>
             {uniqueDays(split.days).map(({ label, index }) => (
@@ -128,7 +130,7 @@ export default function Logger({
                 title={label}
                 icon={dayIcon(split, label) && DAY_ICON_COMPONENTS[dayIcon(split, label)!]}
                 color={dayColor(split, index)}
-                subtitle={index === suggested ? 'Up next' : undefined}
+                subtitle={index === suggested ? t.phone.upNext : undefined}
                 selected={selected === index}
                 onPress={() => setPicked(index)}
               />
@@ -137,10 +139,10 @@ export default function Logger({
           {live && liveButton}
           <View style={ui.row}>
             <View style={{ flex: 1 }}>
-              <Button label="Mark done" icon={Check} variant={live ? 'secondary' : 'primary'} onPress={() => log(true)} />
+              <Button label={t.training.markDone} icon={Check} variant={live ? 'secondary' : 'primary'} onPress={() => log(true)} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Mark skipped" variant="secondary" onPress={() => log(false)} />
+              <Button label={t.training.markSkipped} variant="secondary" onPress={() => log(false)} />
             </View>
           </View>
         </>

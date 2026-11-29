@@ -92,8 +92,8 @@ describe('day history helpers', () => {
 
   it('names today and yesterday', () => {
     const today = new Date(2026, 10, 18, 9)
-    expect(dayLabel(new Date(2026, 10, 18), today)).toBe('Today')
-    expect(dayLabel(new Date(2026, 10, 17), today)).toBe('Yesterday')
-    expect(dayLabel(new Date(2026, 10, 16), today)).not.toMatch(/day$/)
+    expect(dayLabel(new Date(2026, 10, 18), undefined, today)).toBe('Today')
+    expect(dayLabel(new Date(2026, 10, 17), undefined, today)).toBe('Yesterday')
+    expect(dayLabel(new Date(2026, 10, 16), undefined, today)).not.toMatch(/day$/)
   })
 })

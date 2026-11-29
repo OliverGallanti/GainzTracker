@@ -35,8 +35,6 @@ const PROTEIN_G_PER_KG: Record<Goal, number> = { cut: 2.0, maintain: 1.8, bulk: 
 const FAT_SHARE_OF_CALORIES = 0.25 // within the usual 20-35%
 const FAT_MIN_G_PER_KG = 0.6 // fat carries hormones and vitamins; don't squeeze it out
 
-export const PROTEIN_RANGE_TEXT = '1.6-2.2 g per kg of bodyweight'
-
 // Protein from bodyweight, fat as a share of calories (with a floor), carbs
 // take whatever calories are left. Null when it can't be worked out. If a very
 // low calorie target can't even cover protein + minimum fat, protein gives way

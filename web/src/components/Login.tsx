@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { authenticateWithPasskey, isPasskeyCancellation } from '../lib/webauthn'
+import { useT } from '../lib/i18n'
+import LanguageSelect from './LanguageSelect'
 
 function handleGoogleSignIn() {
   window.location.href = '/auth/google'
 }
 
 function Login({ onAuthenticated }: { onAuthenticated: () => void }) {
+  const t = useT()
   const [passkeyError, setPasskeyError] = useState<string | null>(null)
   const [passkeyPending, setPasskeyPending] = useState(false)
 
@@ -17,7 +20,7 @@ function Login({ onAuthenticated }: { onAuthenticated: () => void }) {
       onAuthenticated()
     } catch (err) {
       if (!isPasskeyCancellation(err)) {
-        setPasskeyError('Could not sign in with that passkey: please try again')
+        setPasskeyError(t.auth.passkeyFailed)
       }
     } finally {
       setPasskeyPending(false)
@@ -25,14 +28,18 @@ function Login({ onAuthenticated }: { onAuthenticated: () => void }) {
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-4 py-12 sm:px-6">
+    <>
+    <header className="flex justify-end px-4 py-3 sm:px-6">
+      <LanguageSelect />
+    </header>
+    <main className="flex flex-1 flex-col items-center justify-center px-4 pb-12 sm:px-6">
       <div className="glow-card w-full max-w-sm rounded-2xl border border-secondary/40 bg-card/90 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:max-w-md sm:p-8">
         <div className="mb-8 text-center">
           <h1>
             {/* The file is a square with the wordmark centred; object-cover crops the empty top and bottom. */}
             <img src="/GainzTrackerLogo.svg" alt="Gainz.Tracker" className="mx-auto aspect-[2.75] w-56 object-cover sm:w-64" />
           </h1>
-          <p className="mt-2 text-sm text-third/60">Track your fitness gains</p>
+          <p className="mt-2 text-sm text-third/60">{t.auth.tagline}</p>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -47,12 +54,12 @@ function Login({ onAuthenticated }: { onAuthenticated: () => void }) {
               <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
               <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
             </svg>
-            Sign in with Google
+            {t.auth.google}
           </button>
 
           <div className="flex items-center gap-3 text-xs text-secondary">
             <div className="h-px flex-1 bg-secondary/25" />
-            or
+            {t.auth.or}
             <div className="h-px flex-1 bg-secondary/25" />
           </div>
 
@@ -62,19 +69,20 @@ function Login({ onAuthenticated }: { onAuthenticated: () => void }) {
             disabled={passkeyPending}
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-secondary/40 px-4 py-3 text-sm font-medium text-third disabled:opacity-60 active:scale-[0.98] transition hover:border-secondary hover:text-third"
           >
-            {passkeyPending ? 'Waiting for your passkey…' : 'Sign in with a passkey'}
+            {passkeyPending ? t.auth.passkeyWaiting : t.auth.passkey}
           </button>
 
           {passkeyError ? (
             <p className="text-center text-xs text-red-400">{passkeyError}</p>
           ) : (
             <p className="text-center text-xs text-secondary">
-              New here? Sign in with Google first to set up a passkey.
+              {t.auth.newHere}
             </p>
           )}
         </div>
       </div>
     </main>
+    </>
   )
 }
 

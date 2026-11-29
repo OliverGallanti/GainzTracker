@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react'
 import type { FoodDraft } from '@gainz/shared/foods'
 import { INPUT, SECTION, text, numberOrNull } from './common'
 import { Toggle } from './parts'
+import { useT } from '../../lib/i18n'
 
 // A food's name and values: typed in, corrected, or a saved food being edited.
 export default function ValuesForm({
@@ -18,6 +19,7 @@ export default function ValuesForm({
   onDelete?: () => void
   error?: string | null
 }) {
+  const t = useT()
   const [name, setName] = useState(draft.name)
   const [basis, setBasis] = useState(draft.basis)
   const [servingG, setServingG] = useState(text(draft.servingG))
@@ -51,33 +53,33 @@ export default function ValuesForm({
     >
       <section className={SECTION}>
         <label className="flex flex-col gap-1 text-sm font-semibold">
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Chicken and rice" className={`font-normal ${INPUT}`} />
+          {t.logFood.name}
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.logFood.namePlaceholder} className={`font-normal ${INPUT}`} />
         </label>
       </section>
 
       <section className={`flex flex-col gap-3 ${SECTION}`}>
-        <h3 className="text-sm font-semibold">Nutrition values</h3>
+        <h3 className="text-sm font-semibold">{t.logFood.nutrition}</h3>
         <div>
-          <p className="mb-1 text-xs text-third/60">The values below are for</p>
-          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="The values are for">
+          <p className="mb-1 text-xs text-third/60">{t.logFood.valuesFor}</p>
+          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t.logFood.valuesFor}>
             <Toggle selected={basis === '100g'} onClick={() => setBasis('100g')}>
               100 g
             </Toggle>
             <Toggle selected={basis === 'serving'} onClick={() => setBasis('serving')}>
-              1 serving
+              {t.logFood.oneServing}
             </Toggle>
           </div>
         </div>
         <label className="flex flex-col gap-1 text-xs text-third/60">
-          {basis === '100g' ? 'Serving weight in g (optional): lets you log it in servings too' : 'Weight of one serving in g (optional): lets you log it in grams too'}
+          {basis === '100g' ? t.logFood.servingWeight : t.logFood.servingWeightGrams}
           <input type="number" min="0" step="any" value={servingG} onChange={(e) => setServingG(e.target.value)} className={INPUT} />
         </label>
         <div className="grid grid-cols-2 gap-2">
-          {field('calories', 'Calories')}
-          {field('proteinG', 'Protein (g)')}
-          {field('fatG', 'Fat (g)')}
-          {field('carbsG', 'Carbs (g)')}
+          {field('calories', t.macros.calories)}
+          {field('proteinG', t.macros.grams.proteinG)}
+          {field('fatG', t.macros.grams.fatG)}
+          {field('carbsG', t.macros.grams.carbsG)}
         </div>
       </section>
 
@@ -89,7 +91,7 @@ export default function ValuesForm({
         {onDelete && (
           <button type="button" onClick={onDelete} className="btn btn-secondary py-2 text-sm hover:text-red-400">
             <Trash2 size={14} />
-            Delete saved food
+            {t.logFood.deleteSaved}
           </button>
         )}
       </div>

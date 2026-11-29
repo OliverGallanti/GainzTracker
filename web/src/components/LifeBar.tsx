@@ -4,6 +4,8 @@
 // no-op (1) for a bar whose native unit already is calories. The fill
 // percentage is always computed from the native value/target ratio, so the
 // unit toggle only ever changes what's displayed as text, never the bar.
+import { useT } from '../lib/i18n'
+
 function LifeBar({
   label,
   value,
@@ -17,6 +19,7 @@ function LifeBar({
   unit?: string
   multiplier?: number
 }) {
+  const t = useT()
   const percent = (value / target) * 100
   const clampedPercent = Math.min(percent, 100)
   const overshoot = value > target
@@ -25,7 +28,7 @@ function LifeBar({
     unit === 'percent'
       ? `${Math.round(percent)}%`
       : unit === 'cal'
-        ? `${Math.round(value * multiplier)} cal / ${Math.round(target * multiplier)} cal`
+        ? `${Math.round(value * multiplier)} ${t.units.cal} / ${Math.round(target * multiplier)} ${t.units.cal}`
         : `${Math.round(value)}g / ${Math.round(target)}g`
 
   const ariaNow = unit === 'percent' ? Math.round(percent) : Math.round(value * (unit === 'cal' ? multiplier : 1))

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useT } from '../lib/i18n'
 
 // Retail barcodes only — restricting the decoder to these makes it faster and
 // stops it "finding" barcodes in the packaging's other patterns.
@@ -7,9 +8,10 @@ const FORMATS = ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E'] as const
 // Opens the rear camera and calls onDetected(digits) once, then stops. ZXing is
 // imported on demand so its weight is only paid when someone actually scans.
 function BarcodeScanner({ onDetected, onClose }: { onDetected: (barcode: string) => void; onClose: () => void }) {
+  const t = useT()
   const videoRef = useRef<HTMLVideoElement>(null)
   const onDetectedRef = useRef(onDetected)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<'blocked' | 'failed' | null>(null)
 
   // getUserMedia only exists on https:// or localhost.
   const supported = Boolean(navigator.mediaDevices?.getUserMedia)
@@ -50,11 +52,7 @@ function BarcodeScanner({ onDetected, onClose }: { onDetected: (barcode: string)
         )
       } catch (err) {
         if (stopped) return
-        setError(
-          err instanceof Error && err.name === 'NotAllowedError'
-            ? 'Camera access was blocked. Allow it in your browser, or type the number instead.'
-            : 'Could not start the camera. You can type the number instead.',
-        )
+        setError(err instanceof Error && err.name === 'NotAllowedError' ? 'blocked' : 'failed')
       }
     })
     previous.current = run
@@ -65,9 +63,7 @@ function BarcodeScanner({ onDetected, onClose }: { onDetected: (barcode: string)
     }
   }, [supported])
 
-  const message = !supported
-    ? 'The camera needs a secure (https) connection. You can type the number instead.'
-    : error
+  const message = !supported ? t.scanner.insecure : error && t.scanner[error]
 
   return (
     <div className="rounded-lg border border-secondary/25 p-2">
@@ -76,7 +72,7 @@ function BarcodeScanner({ onDetected, onClose }: { onDetected: (barcode: string)
       ) : (
         <>
           <video ref={videoRef} muted playsInline className="aspect-video w-full rounded-md bg-black object-cover" />
-          <p className="mt-2 px-1 text-xs text-third/60">Point the camera at the barcode.</p>
+          <p className="mt-2 px-1 text-xs text-third/60">{t.scanner.point}</p>
         </>
       )}
       <button
@@ -84,7 +80,7 @@ function BarcodeScanner({ onDetected, onClose }: { onDetected: (barcode: string)
         onClick={onClose}
         className="mt-1 px-1 text-xs font-medium text-third/60 transition hover:text-third"
       >
-        Close camera
+        {t.scanner.close}
       </button>
     </div>
   )

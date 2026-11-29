@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { colorFor, DAY_COLOR_KEYS, DAY_COLORS, DAY_ICON_KEYS, DAY_ICONS, type DayColor, type DayIcon } from '@gainz/shared/dayColors'
+import { colorFor, DAY_COLOR_KEYS, DAY_COLORS, DAY_ICON_KEYS, type DayColor, type DayIcon } from '@gainz/shared/dayColors'
 import { Activity, BicepsFlexed, Bike, Dumbbell, Flame, Footprints, HeartPulse, Mountain, Palette, PersonStanding, Target, Waves, X, Zap } from '../../icons'
 import { colors } from '../../theme'
 import { Text, Button, Muted, Sheet, styles as ui } from '../../ui'
+import { useT } from '../../i18n'
 
 export const DAY_ICON_COMPONENTS: Record<DayIcon, LucideIcon> = {
   dumbbell: Dumbbell,
@@ -23,6 +24,7 @@ export const DAY_ICON_COMPONENTS: Record<DayIcon, LucideIcon> = {
 // A routine day as a pill, filled with its colour and led by its icon. With
 // onPress it opens the day's colour and icon picker.
 export function DayPill({ name, color, icon, onPress }: { name: string; color: string | null; icon: DayIcon | null; onPress?: () => void }) {
+  const t = useT()
   const Icon = icon ? DAY_ICON_COMPONENTS[icon] : null
   const fill = color ? { backgroundColor: color, borderColor: color } : null
   const content = (
@@ -36,7 +38,7 @@ export function DayPill({ name, color, icon, onPress }: { name: string; color: s
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}: change its colour and icon`}
+      accessibilityLabel={t.dayStyle.change(name)}
       style={({ pressed }) => [styles.pill, fill, pressed && ui.dim]}
     >
       {content}
@@ -47,12 +49,13 @@ export function DayPill({ name, color, icon, onPress }: { name: string; color: s
 // Beside a day's name in the routine editor: a round button showing the day's
 // colour and icon (a palette while it has neither), opening the picker.
 export function DayStyleButton({ name, color, icon, onPress }: { name: string; color: string | null; icon: DayIcon | null; onPress: () => void }) {
+  const t = useT()
   const Icon = icon ? DAY_ICON_COMPONENTS[icon] : Palette
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name || 'Day'}: colour and icon`}
+      accessibilityLabel={t.dayStyle.buttonFor(name || t.dayStyle.day)}
       style={({ pressed }) => [styles.styleButton, color ? { backgroundColor: color, borderColor: color } : null, pressed && ui.dim]}
     >
       <Icon size={18} color={color ? colors.main : icon ? colors.text : colors.muted} />
@@ -75,6 +78,7 @@ export function DayStyleSheet({
   onChange: (color: DayColor | null, icon: DayIcon | null) => void
   onClose: () => void
 }) {
+  const t = useT()
   return (
     <Sheet visible={day != null} title={day ?? ''} onClose={onClose}>
       <View style={{ gap: 16 }}>
@@ -82,7 +86,7 @@ export function DayStyleSheet({
           <DayPill name={day ?? ''} color={colorFor(color)} icon={icon} />
         </View>
 
-        <Muted>Colour</Muted>
+        <Muted>{t.dayStyle.colour}</Muted>
         <View style={styles.grid}>
           {([null, ...DAY_COLOR_KEYS] as (DayColor | null)[]).map((key) => {
             const picked = color === key
@@ -91,7 +95,7 @@ export function DayStyleSheet({
                 <Pressable
                   onPress={() => onChange(key, icon)}
                   accessibilityRole="radio"
-                  accessibilityLabel={key ?? 'No colour'}
+                  accessibilityLabel={key ? t.dayStyle.colours[key] : t.dayStyle.noColour}
                   accessibilityState={{ selected: picked }}
                   style={[styles.swatch, key ? { backgroundColor: DAY_COLORS[key] } : styles.swatchNone, picked && styles.picked]}
                 >
@@ -102,7 +106,7 @@ export function DayStyleSheet({
           })}
         </View>
 
-        <Muted>Icon (tap the chosen one again to remove it)</Muted>
+        <Muted>{t.dayStyle.iconHintTap}</Muted>
         <View style={styles.grid}>
           {DAY_ICON_KEYS.map((key) => {
             const Icon = DAY_ICON_COMPONENTS[key]
@@ -112,21 +116,21 @@ export function DayStyleSheet({
                 <Pressable
                   onPress={() => onChange(color, picked ? null : key)}
                   accessibilityRole="radio"
-                  accessibilityLabel={DAY_ICONS[key]}
+                  accessibilityLabel={t.dayStyle.icons[key]}
                   accessibilityState={{ selected: picked }}
                   style={[styles.iconBox, picked && styles.iconPicked]}
                 >
                   <Icon size={22} color={picked ? colors.main : colors.text} />
                 </Pressable>
                 <Text style={styles.iconLabel} numberOfLines={1}>
-                  {DAY_ICONS[key]}
+                  {t.dayStyle.icons[key]}
                 </Text>
               </View>
             )
           })}
         </View>
 
-        <Button label="Done" onPress={onClose} />
+        <Button label={t.common.done} onPress={onClose} />
       </View>
     </Sheet>
   )

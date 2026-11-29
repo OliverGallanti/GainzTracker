@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { LucideIcon } from 'lucide-react-native'
 import { ChevronLeft, X } from './icons'
 import { colors, FONT } from './theme'
+import { useT } from './i18n'
 
 // Catches a screen's render error so it doesn't take the whole app down (an
 // error while drawing unmounts everything, which would leave the launch logo
@@ -122,16 +123,17 @@ export function Sheet({
   children: ReactNode
 }) {
   const insets = useSafeAreaInsets()
+  const t = useT()
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onBack ?? onClose}>
       <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <View style={styles.sheetHeader}>
-            {onBack && <IconButton icon={ChevronLeft} label="Back" onPress={onBack} />}
+            {onBack && <IconButton icon={ChevronLeft} label={t.common.back} onPress={onBack} />}
             <Text style={[styles.cardTitle, { flex: 1 }]} accessibilityRole="header" numberOfLines={1}>
               {title}
             </Text>
-            <IconButton icon={X} label="Close" onPress={onClose} />
+            <IconButton icon={X} label={t.common.close} onPress={onClose} />
           </View>
           <ScrollView contentContainerStyle={styles.screenContent} keyboardShouldPersistTaps="handled">
             {children}
@@ -261,7 +263,8 @@ export function Muted({ children }: { children: ReactNode }) {
 
 // On a row the server doesn't have yet (see useUnsyncedIds in queue.ts).
 export function Unsynced() {
-  return <Text style={styles.unsynced}>Not synced yet</Text>
+  const t = useT()
+  return <Text style={styles.unsynced}>{t.phone.notSynced}</Text>
 }
 
 export function ErrorText({ children, onPress }: { children: ReactNode; onPress?: () => void }) {

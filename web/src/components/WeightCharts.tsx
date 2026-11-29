@@ -1,19 +1,16 @@
 import { useState } from 'react'
 import type { WeightEntry } from '@gainz/shared/types'
 import { StatLineChart } from './StatLineChart'
+import { useT } from '../lib/i18n'
 
-const CHART_MODES = [
-  { key: 'weight', label: 'Weight' },
-  { key: 'bodyFat', label: 'Body fat' },
-  { key: 'both', label: 'Both' },
-]
+const CHART_MODES = ['weight', 'bodyFat', 'both'] as const
 
 const RANGE_OPTIONS = [
   { key: 'month', label: '1M', days: 30 },
   { key: '3m', label: '3M', days: 90 },
   { key: '6m', label: '6M', days: 182 },
   { key: '1y', label: '1Y', days: 365 },
-  { key: 'all', label: 'All', days: null },
+  { key: 'all', label: null, days: null }, // the word: t.weight.all
 ]
 
 // `chartMode` ('weight' | 'bodyFat' | 'both') and `range` are controlled by the
@@ -39,6 +36,7 @@ function WeightCharts({
 }) {
   // Pinned once per mount: reading the clock during render would let the
   // cutoff drift between renders for the same selected range.
+  const t = useT()
   const [now] = useState(() => Date.now())
 
   const bodyFatEntries = entries.filter((e) => e.bodyFatPercent != null)
@@ -78,7 +76,7 @@ function WeightCharts({
                 range === r.key ? 'bg-third text-main' : 'text-third/60 hover:text-third'
               }`}
             >
-              {r.label}
+              {r.label ?? t.weight.all}
             </button>
           ))}
         </div>
@@ -87,25 +85,25 @@ function WeightCharts({
           <div className="flex gap-1">
             {CHART_MODES.map((m) => (
               <button
-                key={m.key}
+                key={m}
                 type="button"
-                onClick={() => onChartModeChange(m.key)}
+                onClick={() => onChartModeChange(m)}
                 className={`rounded-md px-2 py-1 text-xs font-medium transition ${
-                  chartMode === m.key ? 'bg-third text-main' : 'text-third/60 hover:text-third'
+                  chartMode === m ? 'bg-third text-main' : 'text-third/60 hover:text-third'
                 }`}
               >
-                {m.label}
+                {t.weight.modes[m]}
               </button>
             ))}
           </div>
         )}
       </div>
 
-      {rangeIsEmpty && <p className="text-xs text-third/60">No entries in this range.</p>}
+      {rangeIsEmpty && <p className="text-xs text-third/60">{t.weight.noneInRange}</p>}
 
       {!rangeIsEmpty && (chartMode === 'weight' || chartMode === 'both' || !hasBodyFatData) && (
         <div>
-          {chartMode === 'both' && <p className="mb-1 text-xs text-third/60">Weight (kg)</p>}
+          {chartMode === 'both' && <p className="mb-1 text-xs text-third/60">{t.weight.weightKg}</p>}
           <StatLineChart
             data={rangedEntries.map((e) => ({ loggedAt: e.loggedAt, value: e.weightKg }))}
             unit="kg"
@@ -117,9 +115,9 @@ function WeightCharts({
 
       {!rangeIsEmpty && hasBodyFatData && (chartMode === 'bodyFat' || chartMode === 'both') && (
         <div className={chartMode === 'both' ? 'mt-5' : ''}>
-          {chartMode === 'both' && <p className="mb-1 text-xs text-third/60">Body fat (%)</p>}
+          {chartMode === 'both' && <p className="mb-1 text-xs text-third/60">{t.weight.bodyFatPercent}</p>}
           {rangedBodyFatEntries.length === 0 ? (
-            <p className="text-xs text-third/60">No body fat entries in this range.</p>
+            <p className="text-xs text-third/60">{t.weight.noBodyFatInRange}</p>
           ) : (
             <StatLineChart
               data={rangedBodyFatEntries.map((e) => ({ loggedAt: e.loggedAt, value: e.bodyFatPercent }))}

@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg'
 import { chartYDomain } from '@gainz/shared/chart'
 import { colors, FONT } from './theme'
+import { useT } from './i18n'
 
 const HEIGHT = 180
 const PAD = { left: 40, right: 12, top: 12, bottom: 22 }
@@ -12,7 +13,6 @@ const LABEL_COLOR = 'rgba(220, 224, 217, 0.6)'
 
 type Point = { loggedAt: string; value: number }
 
-const shortDate = (time: number) => new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 
 // A small single-series progress chart: the web StatLineChart's rules (real time
 // axis, y range that keeps the goal and reference lines on screen) without a
@@ -32,6 +32,8 @@ export default function LineChart({
   label: string
 }) {
   const [width, setWidth] = useState(0)
+  const t = useT()
+  const shortDate = (time: number) => new Date(time).toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
   const domain = chartYDomain(
     data.map((d) => d.value),
     [...(goal != null ? [goal] : []), ...referenceLines.map((r) => r.value)],
@@ -51,9 +53,8 @@ export default function LineChart({
   const first = data[0]
   const last = data[data.length - 1]
   const summary =
-    `${label}: ${data.length} ${data.length === 1 ? 'entry' : 'entries'}, from ${first.value} ${unit} on ${shortDate(t0)} ` +
-    `to ${last.value} ${unit} on ${shortDate(t1)}` +
-    (goal != null ? `, goal ${goal} ${unit}` : '')
+    t.phone.chartSummary(label, data.length, `${first.value} ${unit}`, shortDate(t0), `${last.value} ${unit}`, shortDate(t1)) +
+    (goal != null ? t.phone.chartGoal(`${goal} ${unit}`) : '')
 
   return (
     <View
@@ -87,7 +88,7 @@ export default function LineChart({
             <>
               <Line x1={PAD.left} x2={width - PAD.right} y1={y(goal)} y2={y(goal)} stroke={GOAL_COLOR} strokeDasharray="5 4" />
               <SvgText fontFamily={FONT} x={width - PAD.right} y={y(goal) - 4} fill={GOAL_COLOR} fontSize={10} textAnchor="end">
-                Goal
+                {t.weight.goalLine}
               </SvgText>
             </>
           )}

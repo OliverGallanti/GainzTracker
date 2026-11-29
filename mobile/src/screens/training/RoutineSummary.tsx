@@ -10,9 +10,11 @@ import { Text, Button, Card, Muted, styles as ui, useAnimatedState } from '../..
 import { styles } from './styles'
 import { DaysPerWeek } from './parts'
 import { DayPill, DayStyleSheet } from './dayStyle'
+import { useT } from '../../i18n'
 
 // The streak counts every routine's days (`logs`), so starting a new routine doesn't reset it.
 export default function RoutineSummary({ split, logs, onNew, onEdit }: { split: WorkoutSplit; logs: SplitLog[]; onNew: () => void; onEdit: () => void }) {
+  const t = useT()
   const updateSplit = useQueued<UpdateSplitVars>(QUEUED.updateSplit)
   const [editingGoal, setEditingGoal] = useAnimatedState(false)
   const [styling, setStyling] = useState<string | null>(null) // the day name whose picker is open
@@ -21,20 +23,20 @@ export default function RoutineSummary({ split, logs, onNew, onEdit }: { split: 
 
   const changeGoal = (daysPerWeek: number) => {
     setEditingGoal(false)
-    if (daysPerWeek !== goal) updateSplit.mutate({ label: `Weekly goal ${daysPerWeek}`, splitId: split.id, daysPerWeek })
+    if (daysPerWeek !== goal) updateSplit.mutate({ label: `${t.training.weeklyGoal} ${daysPerWeek}`, splitId: split.id, daysPerWeek })
   }
 
   const changeStyle = (day: string, color: DayColor | null, icon: DayIcon | null) =>
-    updateSplit.mutate({ label: `${day} colour and icon`, splitId: split.id, ...withDayStyle(split, day, color, icon) })
+    updateSplit.mutate({ label: t.dayStyle.buttonFor(day), splitId: split.id, ...withDayStyle(split, day, color, icon) })
 
   return (
-    <Card title={split.name} right={<Button label="Edit routine" icon={Pencil} variant="small" onPress={onEdit} />}>
+    <Card title={split.name} right={<Button label={t.training.editRoutine} icon={Pencil} variant="small" onPress={onEdit} />}>
       <View style={[ui.row, { flexWrap: 'wrap', gap: 8 }]}>
         {uniqueDays(split.days).map(({ label, index }) => (
           <DayPill key={index} name={label} color={colorFor(dayColorKey(split, label))} icon={dayIcon(split, label)} onPress={() => setStyling(label)} />
         ))}
       </View>
-      <Muted>Tap a day to give it a colour and an icon.</Muted>
+      <Muted>{t.phone.styleHint}</Muted>
       <DayStyleSheet
         day={styling}
         color={styling ? dayColorKey(split, styling) : null}
@@ -43,11 +45,11 @@ export default function RoutineSummary({ split, logs, onNew, onEdit }: { split: 
         onClose={() => setStyling(null)}
       />
       <View style={ui.row}>
-        <View style={styles.stat} accessible accessibilityLabel={`${streak} week streak`}>
+        <View style={styles.stat} accessible accessibilityLabel={t.phone.streakLabel(streak)}>
           <Text style={styles.statNumber}>{streak}</Text>
-          <Muted>{streak === 1 ? 'week' : 'weeks'} streak</Muted>
+          <Muted>{t.phone.weeksStreak(streak)}</Muted>
         </View>
-        <View style={styles.stat} accessible accessibilityLabel={`${thisWeekDays} of ${goal} days this week`}>
+        <View style={styles.stat} accessible accessibilityLabel={t.phone.thisWeekLabel(thisWeekDays, goal)}>
           <View style={styles.statValue}>
             <Text style={styles.statNumber}>
               {thisWeekDays}
@@ -55,19 +57,19 @@ export default function RoutineSummary({ split, logs, onNew, onEdit }: { split: 
             </Text>
             {thisWeekDays >= goal && <Check size={20} color={colors.text} />}
           </View>
-          <Muted>days this week</Muted>
+          <Muted>{t.phone.daysThisWeek}</Muted>
         </View>
       </View>
       {editingGoal ? (
         <View style={{ gap: 8 }}>
-          <Muted>Days a week for a good week</Muted>
+          <Muted>{t.phone.goodWeek}</Muted>
           <DaysPerWeek value={goal} onChange={changeGoal} />
         </View>
       ) : (
-        <Button label="Change weekly goal" icon={Target} variant="small" onPress={() => setEditingGoal(true)} />
+        <Button label={t.phone.changeGoal} icon={Target} variant="small" onPress={() => setEditingGoal(true)} />
       )}
-      <Button label="Start a new routine" icon={Repeat} variant="small" onPress={onNew} />
-      <Muted>A new routine keeps your history: past days stay on the calendar and count toward the streak.</Muted>
+      <Button label={t.phone.startNewRoutine} icon={Repeat} variant="small" onPress={onNew} />
+      <Muted>{t.phone.newRoutineNote}</Muted>
     </Card>
   )
 }

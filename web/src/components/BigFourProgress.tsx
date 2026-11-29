@@ -2,6 +2,7 @@ import { Pencil, Plus } from 'lucide-react'
 import type { Sex, WorkoutSet } from '@gainz/shared/types'
 import { getStrengthReferenceLines, getStrengthTier } from '@gainz/shared/strength'
 import { StatLineChart } from './StatLineChart'
+import { useT } from '../lib/i18n'
 
 // `selectedLift` (picked via the card's lift tiles) and `showStandards` are
 // controlled by the card, NOT held here: this panel unmounts whenever a form is
@@ -25,6 +26,7 @@ function BigFourProgress({
   onShowStandardsChange: (show: boolean) => void
   onEditGoals: () => void
 }) {
+  const t = useT()
   const liftEntries = sets
     .filter((s) => s.exerciseName === selectedLift)
     .slice()
@@ -37,21 +39,21 @@ function BigFourProgress({
     <div>
       <div className="mb-2 flex items-center justify-between text-xs">
         <span className="flex items-center gap-2 text-third/60">
-          Goal: {selectedGoal ? `${selectedGoal}kg` : 'Not set'}
+          {t.weight.goal} {selectedGoal ? `${selectedGoal}kg` : t.lifts.notSet}
           <button type="button" onClick={onEditGoals} className="btn btn-secondary">
             {selectedGoal ? <Pencil size={14} /> : <Plus size={14} />}
-            {selectedGoal ? 'Edit goal' : 'Set goal'}
+            {selectedGoal ? t.lifts.editGoal : t.lifts.setGoal}
           </button>
         </span>
         {selectedTier && (
           <span className="text-third">
-            {selectedTier.icon} {selectedTier.label}
+            {selectedTier.icon} {t.lifts.tiers[selectedTier.label as keyof typeof t.lifts.tiers] ?? selectedTier.label}
           </span>
         )}
       </div>
 
       {liftEntries.length === 0 ? (
-        <p className="text-xs text-third/60">No {selectedLift} entries logged yet.</p>
+        <p className="text-xs text-third/60">{t.lifts.noEntries(t.lifts.names[selectedLift as keyof typeof t.lifts.names] ?? selectedLift)}</p>
       ) : (
         <>
           {selectedTierLines.length > 0 && (
@@ -62,14 +64,14 @@ function BigFourProgress({
                 onChange={(e) => onShowStandardsChange(e.target.checked)}
                 className="accent-third"
               />
-              Show strength-standard lines
+              {t.lifts.showStandards}
             </label>
           )}
           <StatLineChart
             data={liftEntries.map((e) => ({ loggedAt: e.performedAt, value: e.weightKg }))}
             unit="kg"
             goal={selectedGoal}
-            referenceLines={showStandards ? selectedTierLines : []}
+            referenceLines={showStandards ? selectedTierLines.map((line) => ({ ...line, label: t.lifts.tiers[line.label as keyof typeof t.lifts.tiers] ?? line.label })) : []}
           />
         </>
       )}

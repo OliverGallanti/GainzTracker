@@ -1,3 +1,5 @@
+import { en, type Strings } from './strings/en.ts'
+
 export function startOfLocalDay(date: Date = new Date()) {
   const start = new Date(date)
   start.setHours(0, 0, 0, 0)
@@ -48,9 +50,9 @@ export function loggedAtOn(day: Date, now = new Date()) {
 }
 
 // "Today", "Yesterday", or "Mon 16 Nov".
-export function dayLabel(day: Date, today = new Date()) {
+export function dayLabel(day: Date, t: Strings = en, today = new Date()) {
   const key = startOfLocalDay(day).getTime()
-  if (key === startOfLocalDay(today).getTime()) return 'Today'
-  if (key === startOfLocalDay(addDays(today, -1)).getTime()) return 'Yesterday'
-  return day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  if (key === startOfLocalDay(today).getTime()) return t.common.today
+  if (key === startOfLocalDay(addDays(today, -1)).getTime()) return t.common.yesterday
+  return day.toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })
 }

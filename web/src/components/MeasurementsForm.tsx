@@ -2,6 +2,7 @@ import type { ChangeEvent, InputHTMLAttributes } from 'react'
 import { useState } from 'react'
 import { api } from '../lib/api'
 import { useSubmit } from '../lib/useSubmit'
+import { useT } from '../lib/i18n'
 
 const inputClass =
   'rounded-lg border border-secondary/40 bg-main px-2 py-1.5 text-third outline-none focus:border-secondary'
@@ -30,6 +31,7 @@ function MeasurementsForm({
   bodyFatGoal: number | null | undefined
   onSaved: () => void
 }) {
+  const t = useT()
   const [form, setForm] = useState({
     weightKg: '',
     bodyFatPercent: '',
@@ -59,26 +61,26 @@ function MeasurementsForm({
       }),
     })
     onSaved()
-  }, 'Could not save your measurements: please check the values and try again')
+  }, t.weight.measurementsFailed)
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-xs text-third/60">
-        Start with your current numbers. You can change any of this later.
+        {t.weight.start}
       </p>
 
       <fieldset className="grid grid-cols-2 gap-3">
-        <legend className="mb-2 text-xs font-semibold text-third">Measurements</legend>
-        <Field label="Weight (kg)" min="0" required value={form.weightKg} onChange={set('weightKg')} />
+        <legend className="mb-2 text-xs font-semibold text-third">{t.weight.measurements}</legend>
+        <Field label={t.weight.weightKg} min="0" required value={form.weightKg} onChange={set('weightKg')} />
         <Field
-          label="Body fat % (optional)"
+          label={t.weight.bodyFatOptional}
           min="0"
           max="100"
           value={form.bodyFatPercent}
           onChange={set('bodyFatPercent')}
         />
         <Field
-          label="Height (cm)"
+          label={t.weight.heightCm}
           min="1"
           required={!height}
           value={form.heightCm}
@@ -87,10 +89,10 @@ function MeasurementsForm({
       </fieldset>
 
       <fieldset className="grid grid-cols-2 gap-3">
-        <legend className="mb-2 text-xs font-semibold text-third">Goals (optional)</legend>
-        <Field label="Weight goal (kg)" min="1" value={form.weightGoalKg} onChange={set('weightGoalKg')} />
+        <legend className="mb-2 text-xs font-semibold text-third">{t.weight.goalsOptional}</legend>
+        <Field label={t.weight.weightGoal} min="1" value={form.weightGoalKg} onChange={set('weightGoalKg')} />
         <Field
-          label="Body fat goal (%)"
+          label={t.weight.bodyFatGoal}
           min="0"
           max="100"
           value={form.bodyFatGoalPercent}
@@ -103,7 +105,7 @@ function MeasurementsForm({
         disabled={saving}
         className="rounded-lg bg-third px-4 py-2 text-sm font-medium text-main transition hover:bg-third/90 disabled:opacity-60 active:scale-[0.98]"
       >
-        {saving ? 'Saving…' : 'Save measurements'}
+        {saving ? t.common.saving : t.weight.saveMeasurements}
       </button>
 
       {error && <p className="text-center text-xs text-red-400">{error}</p>}

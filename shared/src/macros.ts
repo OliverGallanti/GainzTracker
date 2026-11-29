@@ -1,4 +1,5 @@
 import type { AmountUnit, Macros, Meal } from './types'
+import { en, type Strings } from './strings/en.ts'
 
 type Totals = { calories: number; proteinG: number; fatG: number; carbsG: number }
 
@@ -81,8 +82,8 @@ export function amountFactor({ basis, servingG }: FoodBasis, amount: number, uni
   return basis === 'serving' ? amount : (amount * servingG!) / 100
 }
 
-export const basisLabel = ({ basis, servingG }: FoodBasis) =>
-  basis === '100g' ? 'per 100 g' : servingG ? `per serving (${servingG} g)` : 'per serving'
+export const basisLabel = ({ basis, servingG }: FoodBasis, t: Strings = en) =>
+  basis === '100g' ? t.units.per100g : servingG ? t.units.perServingOf(servingG) : t.units.perServing
 
-export const formatAmount = (amount: number, unit: AmountUnit) =>
-  unit === 'g' ? `${amount} g` : `${amount} serving${amount === 1 ? '' : 's'}`
+export const formatAmount = (amount: number, unit: AmountUnit, t: Strings = en) =>
+  unit === 'g' ? `${amount} g` : t.units.servings(amount)

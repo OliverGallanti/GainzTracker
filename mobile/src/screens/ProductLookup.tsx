@@ -9,6 +9,8 @@ import { useIsOnline } from '../offline'
 import { colors } from '../theme'
 import { ScanBarcode, Search } from '../icons'
 import { Text, Button, Card, ErrorText, Field, Muted, animateLayout, styles as ui } from '../ui'
+import type { Strings } from '@gainz/shared/i18n'
+import { useT } from '../i18n'
 
 const BARCODE = /^\d{8,14}$/
 
@@ -18,6 +20,7 @@ const BARCODE = /^\d{8,14}$/
 // Searches on the button, not per keystroke: OFF is a free service. Needs a connection, since the
 // product data lives on the server, not the phone.
 export default function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
+  const t = useT()
   const online = useIsOnline()
   const [scanning, setScanning] = useState(false)
   const [code, setCode] = useState('')
@@ -34,7 +37,7 @@ export default function ProductLookup({ onFound }: { onFound: (product: Product)
       animateLayout()
       setResults(found)
     } catch {
-      setError('Could not reach the food database: please try again')
+      setError(t.lookup.unreachable)
     } finally {
       setLooking(false)
     }
@@ -47,14 +50,14 @@ export default function ProductLookup({ onFound }: { onFound: (product: Product)
 
   const lookup = async (barcode: string) => {
     setError(null)
-    if (!BARCODE.test(barcode)) return setError('A barcode is 8 to 14 digits')
+    if (!BARCODE.test(barcode)) return setError(t.lookup.barcodeDigits)
     setLooking(true)
     try {
       const product = await api<Product | null>(`/api/products/${barcode}`)
       if (product) onFound(product)
-      else setError('No product found for that barcode: enter it manually')
+      else setError(t.lookup.notFound)
     } catch {
-      setError('Could not reach the food database: please try again')
+      setError(t.lookup.unreachable)
     } finally {
       setLooking(false)
     }
@@ -62,21 +65,21 @@ export default function ProductLookup({ onFound }: { onFound: (product: Product)
 
   return (
     <>
-      {!online && <ErrorText>The food database needs a connection.</ErrorText>}
+      {!online && <ErrorText>{t.phone.needsConnection}</ErrorText>}
       {error && <ErrorText>{error}</ErrorText>}
 
-      <Card title="Search by name">
+      <Card title={t.lookup.byName}>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
           <Field
-            label="Food name"
+            label={t.phone.foodName}
             value={query}
             onChange={setQuery}
-            placeholder="e.g. plátano canario"
+            placeholder={t.phone.foodNamePlaceholder}
             returnKeyType="search"
             onSubmitEditing={() => query.trim().length >= 2 && void search()}
           />
           <Button
-            label={looking ? 'Searching…' : 'Search'}
+            label={looking ? t.lookup.searching : t.lookup.search}
             icon={Search}
             variant="secondary"
             onPress={() => void search()}
@@ -90,7 +93,7 @@ export default function ProductLookup({ onFound }: { onFound: (product: Product)
                 key={product.barcode}
                 onPress={() => choose(product)}
                 accessibilityRole="button"
-                accessibilityLabel={`${product.name}${product.brand ? `, ${product.brand}` : ''}, ${summary(product)}`}
+                accessibilityLabel={`${product.name}${product.brand ? `, ${product.brand}` : ''}, ${summary(product, t)}`}
                 style={({ pressed }) => [styles.result, pressed && ui.dim]}
               >
                 <View style={{ flex: 1 }}>
@@ -99,20 +102,20 @@ export default function ProductLookup({ onFound }: { onFound: (product: Product)
                   </Text>
                   {product.brand && <Muted>{product.brand}</Muted>}
                 </View>
-                <Muted>{summary(product)}</Muted>
+                <Muted>{summary(product, t)}</Muted>
               </Pressable>
             ))}
-            {results.length === 0 && <Muted>Nothing found with nutrition values: try other words, or enter it manually.</Muted>}
+            {results.length === 0 && <Muted>{t.lookup.nothing}</Muted>}
           </View>
         )}
-        <Muted>Results come from Open Food Facts, which anyone can edit: check them against the pack.</Muted>
+        <Muted>{t.lookup.source}</Muted>
       </Card>
 
-      <Card title="Barcode">
-        <Button label="Scan barcode" icon={ScanBarcode} onPress={() => setScanning(true)} disabled={!online || looking} />
+      <Card title={t.lookup.barcode}>
+        <Button label={t.lookup.scan} icon={ScanBarcode} onPress={() => setScanning(true)} disabled={!online || looking} />
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Field label="Or type the number" value={code} onChange={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" />
-          <Button label={looking ? 'Looking up…' : 'Look up'} variant="secondary" onPress={() => void lookup(code)} disabled={!online || looking || code === ''} />
+          <Field label={t.phone.typeNumber} value={code} onChange={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" />
+          <Button label={looking ? t.phone.lookingUp : t.lookup.lookUp} variant="secondary" onPress={() => void lookup(code)} disabled={!online || looking || code === ''} />
         </View>
       </Card>
 
@@ -131,6 +134,7 @@ export default function ProductLookup({ onFound }: { onFound: (product: Product)
 }
 
 function Scanner({ onScanned, onClose }: { onScanned: (barcode: string) => void; onClose: () => void }) {
+  const t = useT()
   const [permission, requestPermission] = useCameraPermissions()
   // The camera reports the same barcode on every frame it sees it; take the first.
   const done = useRef(false)
@@ -147,13 +151,13 @@ function Scanner({ onScanned, onClose }: { onScanned: (barcode: string) => void;
   if (!permission.granted) {
     return (
       <View style={[styles.full, styles.center]}>
-        <Text style={[ui.text, styles.message]}>The camera is used to read food barcodes. Nothing is recorded or stored.</Text>
+        <Text style={[ui.text, styles.message]}>{t.phone.cameraWhy}</Text>
         {permission.canAskAgain ? (
-          <Button label="Allow camera" onPress={() => void requestPermission()} />
+          <Button label={t.phone.allowCamera} onPress={() => void requestPermission()} />
         ) : (
-          <Button label="Open settings" onPress={() => void Linking.openSettings()} />
+          <Button label={t.phone.openSettings} onPress={() => void Linking.openSettings()} />
         )}
-        <Button label="Cancel" variant="secondary" onPress={onClose} />
+        <Button label={t.common.cancel} variant="secondary" onPress={onClose} />
       </View>
     )
   }
@@ -167,16 +171,16 @@ function Scanner({ onScanned, onClose }: { onScanned: (barcode: string) => void;
         onBarcodeScanned={handleScan}
       />
       <View style={[styles.footer, { bottom: insets.bottom + 16 }]}>
-        <Text style={[ui.text, styles.message]}>Point the camera at the barcode</Text>
-        <Button label="Cancel" variant="secondary" onPress={onClose} />
+        <Text style={[ui.text, styles.message]}>{t.phone.pointCamera}</Text>
+        <Button label={t.common.cancel} variant="secondary" onPress={onClose} />
       </View>
     </View>
   )
 }
 
 // Per 100 g, as OFF lists them.
-const summary = (product: Product) =>
-  [`${product.per100g.calories} cal`, formatMacro(product.per100g.proteinG, 'g P')].filter(Boolean).join(' · ') + ' /100 g'
+const summary = (product: Product, t: Strings) =>
+  [`${product.per100g.calories} ${t.units.cal}`, formatMacro(product.per100g.proteinG, t.macros.gP)].filter(Boolean).join(' · ') + ' /100 g'
 
 const styles = StyleSheet.create({
   result: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border },

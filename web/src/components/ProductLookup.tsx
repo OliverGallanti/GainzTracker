@@ -4,6 +4,7 @@ import type { Product } from '@gainz/shared/types'
 import { api } from '../lib/api'
 import { useSubmit, ValidationError } from '../lib/useSubmit'
 import BarcodeScanner from './BarcodeScanner'
+import { useT } from '../lib/i18n'
 
 const BARCODE = /^\d{8,14}$/
 
@@ -15,15 +16,16 @@ const SECTION = 'rounded-xl border border-secondary/30 p-4'
 // on Enter or the button, not per keystroke: OFF is a free service.
 
 function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
+  const t = useT()
   const [scanning, setScanning] = useState(false)
   const [code, setCode] = useState('')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Product[] | null>(null)
 
   const search = useSubmit(async (q: string) => {
-    if (q.trim().length < 2) throw new ValidationError('Type at least 2 letters')
+    if (q.trim().length < 2) throw new ValidationError(t.lookup.minLetters)
     setResults(await api<Product[]>(`/api/products/search?q=${encodeURIComponent(q.trim())}`))
-  }, 'Could not reach the food database: please try again')
+  }, t.lookup.unreachable)
 
   const choose = (product: Product) => {
     setResults(null)
@@ -31,11 +33,11 @@ function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
   }
 
   const { submit: lookup, saving, error } = useSubmit(async (barcode) => {
-    if (!BARCODE.test(barcode)) throw new ValidationError('A barcode is 8 to 14 digits')
+    if (!BARCODE.test(barcode)) throw new ValidationError(t.lookup.barcodeDigits)
     const product = await api<Product | null>(`/api/products/${barcode}`)
-    if (!product) throw new ValidationError('No product found for that barcode: enter it manually')
+    if (!product) throw new ValidationError(t.lookup.notFound)
     onFound(product)
-  }, 'Could not reach the food database: please try again')
+  }, t.lookup.unreachable)
 
   const handleDetected = (barcode: string) => {
     setScanning(false)
@@ -46,7 +48,7 @@ function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
   return (
     <div className="flex flex-col gap-4">
       <section className={SECTION}>
-        <h3 className="mb-2 text-sm font-semibold text-third">Search by name</h3>
+        <h3 className="mb-2 text-sm font-semibold text-third">{t.lookup.byName}</h3>
         <div className="flex gap-2">
         <input
           type="search"
@@ -57,8 +59,8 @@ function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
             e.preventDefault()
             search.submit(query)
           }}
-          placeholder="Search by name, e.g. plátano canario"
-          aria-label="Search foods by name"
+          placeholder={t.lookup.namePlaceholder}
+          aria-label={t.lookup.nameLabel}
           className="min-w-0 flex-1 rounded-lg border border-secondary/40 bg-main px-2 py-1.5 text-sm text-third outline-none focus:border-secondary"
         />
         <button
@@ -67,7 +69,7 @@ function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
           disabled={search.saving || query.trim().length < 2}
           className="shrink-0 rounded-lg border border-secondary/40 px-3 py-1.5 text-sm font-medium text-third transition hover:border-secondary disabled:opacity-60 active:scale-[0.98]"
         >
-          {search.saving ? 'Searching…' : 'Search'}
+          {search.saving ? t.lookup.searching : t.lookup.search}
         </button>
       </div>
       {search.error && <p className="mt-1 text-xs text-red-400">{search.error}</p>}
@@ -85,21 +87,21 @@ function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
                   {product.brand && <span className="block truncate text-xs text-third/60">{product.brand}</span>}
                 </span>
                 <span className="shrink-0 text-xs text-third/60">
-                  {[`${product.per100g.calories} cal`, formatMacro(product.per100g.proteinG, 'g P')].filter(Boolean).join(' · ')} /100 g
+                  {[`${product.per100g.calories} ${t.units.cal}`, formatMacro(product.per100g.proteinG, t.macros.gP)].filter(Boolean).join(' · ')} /100 g
                 </span>
               </button>
             </li>
           ))}
           {results.length === 0 && (
-            <li className="px-3 py-2 text-xs text-third/60">Nothing found with nutrition values: try other words, or enter it manually.</li>
+            <li className="px-3 py-2 text-xs text-third/60">{t.lookup.nothing}</li>
           )}
         </ul>
       )}
-        <p className="mt-2 text-xs text-third/60">Results come from Open Food Facts, which anyone can edit: check them against the pack.</p>
+        <p className="mt-2 text-xs text-third/60">{t.lookup.source}</p>
       </section>
 
       <section className={SECTION}>
-        <h3 className="mb-2 text-sm font-semibold text-third">Barcode</h3>
+        <h3 className="mb-2 text-sm font-semibold text-third">{t.lookup.barcode}</h3>
         <div className="flex gap-2">
         <button
           type="button"
@@ -107,7 +109,7 @@ function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
           aria-expanded={scanning}
           className="shrink-0 rounded-lg border border-secondary/40 px-3 py-1.5 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
         >
-          Scan barcode
+          {t.lookup.scan}
         </button>
         <input
           type="text"
@@ -119,8 +121,8 @@ function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
             e.preventDefault()
             lookup(code)
           }}
-          placeholder="or type the number"
-          aria-label="Barcode number"
+          placeholder={t.lookup.typeNumber}
+          aria-label={t.lookup.barcodeNumber}
           className="min-w-0 flex-1 rounded-lg border border-secondary/40 bg-main px-2 py-1.5 text-sm text-third outline-none focus:border-secondary"
         />
         <button
@@ -129,7 +131,7 @@ function ProductLookup({ onFound }: { onFound: (product: Product) => void }) {
           disabled={saving || !code}
           className="shrink-0 rounded-lg border border-secondary/40 px-3 py-1.5 text-sm font-medium text-third transition hover:border-secondary disabled:opacity-60 active:scale-[0.98]"
         >
-          {saving ? 'Looking…' : 'Look up'}
+          {saving ? t.lookup.looking : t.lookup.lookUp}
         </button>
       </div>
 

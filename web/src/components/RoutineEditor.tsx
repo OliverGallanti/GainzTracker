@@ -5,6 +5,7 @@ import { colorFor, dayColorKey, dayIcon, withDayStyle } from '@gainz/shared/dayC
 import type { WorkoutSplit } from '@gainz/shared/types'
 import { DayStyleButton, DayStylePicker } from './DayStyle'
 import { useSubmit, ValidationError } from '../lib/useSubmit'
+import { useT } from '../lib/i18n'
 
 // Template picker → day builder, for a new routine; or, with `editing`, the day
 // builder for the current routine, changed in place. Each day remembers where it
@@ -22,6 +23,7 @@ function RoutineEditor({
   onSaved: () => void
   onCancel: () => void
 }) {
+  const t = useT()
   const [step, setStep] = useState(editing ? 'build' : 'pick') // 'pick' | 'build'
   const [name, setName] = useState(editing?.name ?? '')
   const [days, setDays] = useState<string[]>(editing?.days ?? [])
@@ -40,9 +42,9 @@ function RoutineEditor({
 
   const { submit, saving, error } = useSubmit(async () => {
     const rows = days.map((d, i) => ({ name: d.trim(), from: froms[i] ?? null }))
-    if (rows.some((r) => !r.name && hasHistory(r.from))) throw new ValidationError('A day with training logged needs a name')
+    if (rows.some((r) => !r.name && hasHistory(r.from))) throw new ValidationError(t.routine.needsName)
     const cleanedDays = rows.filter((r) => r.name).map((r) => r.name)
-    if (cleanedDays.length === 0) throw new ValidationError('Add at least one day')
+    if (cleanedDays.length === 0) throw new ValidationError(t.routine.addOne)
     // Only the days still in the routine (a renamed day leaves its old name behind).
     const kept = (map: Record<string, string>) => Object.fromEntries(Object.entries(map).filter(([day]) => cleanedDays.includes(day)))
     if (editing) {
@@ -62,7 +64,7 @@ function RoutineEditor({
     await api('/api/workout-splits', {
       method: 'POST',
       body: JSON.stringify({
-        name: name.trim() || 'My routine',
+        name: name.trim() || t.routine.defaultName,
         days: cleanedDays,
         daysPerWeek,
         dayColors: kept(styles.dayColors),
@@ -70,11 +72,12 @@ function RoutineEditor({
       }),
     })
     onSaved()
-  }, 'Could not save that routine: please check the values and try again')
+  }, t.routine.saveFailed)
 
   const pickTemplate = (template: { name: string; days: string[] }) => {
-    setName(template.name)
-    setDays(template.days)
+    const days = template.days.map((day) => t.routine.templateDays[day as keyof typeof t.routine.templateDays] ?? day)
+    setName(t.routine.templates[template.name as keyof typeof t.routine.templates] ?? template.name)
+    setDays(days)
     setFroms(template.days.map(() => null))
     setStep('build')
   }
@@ -124,8 +127,8 @@ function RoutineEditor({
             onClick={() => pickTemplate(template)}
             className="rounded-lg border border-secondary/40 px-3 py-2 text-left text-sm text-third transition hover:border-secondary active:scale-[0.98]"
           >
-            <span className="font-medium">{template.name}</span>
-            <span className="block text-xs text-third/60">{template.days.join(' → ')}</span>
+            <span className="font-medium">{t.routine.templates[template.name as keyof typeof t.routine.templates] ?? template.name}</span>
+            <span className="block text-xs text-third/60">{template.days.map((day) => t.routine.templateDays[day as keyof typeof t.routine.templateDays] ?? day).join(' → ')}</span>
           </button>
         ))}
         <button
@@ -133,14 +136,14 @@ function RoutineEditor({
           onClick={startCustom}
           className="rounded-lg border border-dashed border-secondary/40 px-3 py-2 text-left text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
         >
-          Custom
+          {t.routine.custom}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="mt-1 rounded-lg border border-secondary/40 px-4 py-2 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
         >
-          Cancel
+          {t.common.cancel}
         </button>
       </div>
     )
@@ -149,7 +152,7 @@ function RoutineEditor({
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-third">Routine name</span>
+        <span className="text-third">{t.routine.name}</span>
         <input
           type="text"
           required
@@ -161,8 +164,8 @@ function RoutineEditor({
 
       <label className="flex items-center justify-between gap-3 text-sm">
         <span className="text-third">
-          Days per week to count as a good week
-          <span className="block text-xs text-third/60">Keeps your weekly streak going.</span>
+          {t.routine.perWeek}
+          <span className="block text-xs text-third/60">{t.routine.perWeekHint}</span>
         </span>
         <select
           value={daysPerWeek}
@@ -178,7 +181,7 @@ function RoutineEditor({
       </label>
 
       <div className="flex flex-col gap-2">
-        <span className="text-sm text-third">Days (in order)</span>
+        <span className="text-sm text-third">{t.routine.daysInOrder}</span>
         {days.map((day, index) => (
           <div key={index} className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
@@ -194,7 +197,7 @@ function RoutineEditor({
                 required
                 value={day}
                 onChange={(e) => updateDay(index, e.target.value)}
-                placeholder="e.g. Push"
+                placeholder={t.routine.dayPlaceholder}
                 className="flex-1 rounded-lg border border-secondary/40 bg-main px-2 py-1.5 text-third outline-none focus:border-secondary"
               />
               <button
@@ -202,7 +205,7 @@ function RoutineEditor({
                 onClick={() => moveDay(index, -1)}
                 disabled={index === 0}
                 className="text-third/60 hover:text-third disabled:opacity-30"
-                aria-label="Move up"
+                aria-label={t.common.moveUp}
               >
                 ↑
               </button>
@@ -211,7 +214,7 @@ function RoutineEditor({
                 onClick={() => moveDay(index, 1)}
                 disabled={index === days.length - 1}
                 className="text-third/60 hover:text-third disabled:opacity-30"
-                aria-label="Move down"
+                aria-label={t.common.moveDown}
               >
                 ↓
               </button>
@@ -219,9 +222,9 @@ function RoutineEditor({
                 type="button"
                 onClick={() => removeDay(index)}
                 disabled={hasHistory(froms[index])}
-                title={hasHistory(froms[index]) ? "Has training logged: it can be renamed or moved, not removed" : 'Remove day'}
+                title={hasHistory(froms[index]) ? t.routine.lockedTitle : t.routine.removeDay}
                 className="text-third/60 hover:text-red-400 disabled:opacity-30 disabled:hover:text-third/60"
-                aria-label={hasHistory(froms[index]) ? "Has training logged: can't be removed" : 'Remove day'}
+                aria-label={hasHistory(froms[index]) ? t.routine.lockedLabel : t.routine.removeDay}
               >
                 ✕
               </button>
@@ -240,11 +243,11 @@ function RoutineEditor({
           onClick={addDay}
           className="self-start text-xs font-medium text-third/60 transition hover:text-third"
         >
-          + Add day
+          {t.routine.addDay}
         </button>
         {froms.some(hasHistory) && (
           <p className="text-[10px] text-third/60">
-            Days with training logged can be renamed or moved, not removed. Their past days move with them.
+            {t.routine.lockedNote}
           </p>
         )}
       </div>
@@ -255,14 +258,14 @@ function RoutineEditor({
           disabled={saving}
           className="flex-1 rounded-lg bg-third px-4 py-2 text-sm font-medium text-main transition hover:bg-third/90 disabled:opacity-60 active:scale-[0.98]"
         >
-          {saving ? 'Saving…' : 'Save routine'}
+          {saving ? t.common.saving : t.routine.save}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-lg border border-secondary/40 px-4 py-2 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
         >
-          Cancel
+          {t.common.cancel}
         </button>
       </div>
 

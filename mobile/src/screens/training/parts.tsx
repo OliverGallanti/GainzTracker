@@ -3,9 +3,11 @@ import type { LucideIcon } from 'lucide-react-native'
 import { colors } from '../../theme'
 import { Text, Chip, styles as ui } from '../../ui'
 import { WEEK, styles } from './styles'
+import { useT } from '../../i18n'
 
 // Seven equal cells, so the row always fits on one line.
 export function DaysPerWeek({ value, onChange }: { value: number; onChange: (days: number) => void }) {
+  const t = useT()
   return (
     <View style={styles.week}>
       {WEEK.map((n) => (
@@ -15,7 +17,7 @@ export function DaysPerWeek({ value, onChange }: { value: number; onChange: (day
           selected={value === n}
           onPress={() => onChange(n)}
           style={styles.weekCell}
-          accessibilityLabel={`${n} ${n === 1 ? 'day' : 'days'} a week`}
+          accessibilityLabel={`${t.training.days(n)} ${t.training.aWeek}`}
         />
       ))}
     </View>

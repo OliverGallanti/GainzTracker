@@ -1,4 +1,5 @@
 import { amountFactor, basisLabel, foodUnits, formatMacro, scaleFood, type FoodBasis } from './macros.ts'
+import { en, type Strings } from './strings/en.ts'
 import type { AmountUnit, Meal, Product, SavedFood } from './types'
 
 // Logging a food, the same on web and mobile: a food from any source (a saved
@@ -86,9 +87,9 @@ export const savedFrom = (food: FoodDraft): Omit<SavedFood, 'id'> => ({
 })
 
 // "389 cal · 13g P per 100 g"
-export const perBasis = (food: Pick<FoodDraft, 'calories' | 'proteinG'> & FoodBasis) =>
-  [food.calories == null ? null : `${Math.round(food.calories)} cal`, formatMacro(food.proteinG, 'g P')].filter(Boolean).join(' · ') +
-  ` ${basisLabel(food)}`
+export const perBasis = (food: Pick<FoodDraft, 'calories' | 'proteinG'> & FoodBasis, t: Strings = en) =>
+  [food.calories == null ? null : `${Math.round(food.calories)} ${t.units.cal}`, formatMacro(food.proteinG, t.macros.gP)].filter(Boolean).join(' · ') +
+  ` ${basisLabel(food, t)}`
 
 // Saved foods, the ones logged most recently first (ids in `recent`, newest
 // first), then the rest in their given order; or those matching a search.

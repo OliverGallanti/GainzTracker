@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { buildMonthGrid, startOfLocalDay } from '@gainz/shared/dates'
-
-const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+import { useT } from '../lib/i18n'
 
 // not filled = amber; note is read out, e.g. 'done'; color: a filled day's own colour
 export type DayMark = { filled: boolean; note: string; color?: string | null }
@@ -20,6 +19,7 @@ function MonthGrid({
   onSelect: (date: Date | null) => void
   onMonth?: (month: Date) => void
 }) {
+  const t = useT()
   const today = new Date()
   const tomorrowStart = new Date(startOfLocalDay(today).getTime() + 24 * 60 * 60 * 1000)
   const [viewDate, setViewDate] = useState(new Date(selected.getFullYear(), selected.getMonth(), 1))
@@ -39,23 +39,23 @@ function MonthGrid({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <button type="button" onClick={() => turn(-1)} className="px-1 text-third/60 transition hover:text-third" aria-label="Previous month">
+        <button type="button" onClick={() => turn(-1)} className="px-1 text-third/60 transition hover:text-third" aria-label={t.common.previousMonth}>
           ←
         </button>
-        <p className="text-xs font-medium text-third">{viewDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
+        <p className="text-xs font-medium text-third">{viewDate.toLocaleDateString(t.locale, { month: 'long', year: 'numeric' })}</p>
         <button
           type="button"
           onClick={() => turn(1)}
           disabled={isCurrentMonth}
           className="px-1 text-third/60 transition hover:text-third disabled:opacity-30"
-          aria-label="Next month"
+          aria-label={t.common.nextMonth}
         >
           →
         </button>
       </div>
 
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-third/60">
-        {WEEKDAY_LABELS.map((label, i) => (
+        {t.common.weekdayInitials.map((label, i) => (
           <span key={i}>{label}</span>
         ))}
       </div>
@@ -88,7 +88,7 @@ function MonthGrid({
               disabled={!selectable}
               aria-pressed={isSelected}
               style={marked?.filled && marked.color ? { backgroundColor: marked.color } : undefined}
-              aria-label={`${date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}${marked ? `, ${marked.note}` : ''}`}
+              aria-label={`${date.toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })}${marked ? `, ${marked.note}` : ''}`}
               className={classes}
             >
               {date.getDate()}

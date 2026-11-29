@@ -3,7 +3,8 @@ import { Pressable, View } from 'react-native'
 import { buildMonthGrid, startOfLocalDay } from '@gainz/shared/dates'
 import { ChevronLeft, ChevronRight } from '../../icons'
 import { Text, IconButton, styles as ui } from '../../ui'
-import { formatDate, WEEKDAY_LABELS, styles } from './styles'
+import { formatDate, styles } from './styles'
+import { useT } from '../../i18n'
 
 // note: what TalkBack adds, e.g. 'done'; color: a filled day's own colour (a routine day's)
 export type DayMark = { filled: boolean; note: string; color?: string | null }
@@ -22,6 +23,7 @@ export default function Calendar({
   onSelect: (date: Date | null) => void
   onMonth?: (month: Date) => void
 }) {
+  const t = useT()
   const today = startOfLocalDay()
   const [month, setMonth] = useState(new Date(selected.getFullYear(), selected.getMonth(), 1))
   const isCurrentMonth = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth()
@@ -34,14 +36,14 @@ export default function Calendar({
   return (
     <View>
       <View style={styles.monthHeader}>
-        <IconButton icon={ChevronLeft} label="Previous month" onPress={() => turn(-1)} />
+        <IconButton icon={ChevronLeft} label={t.common.previousMonth} onPress={() => turn(-1)} />
         <Text style={styles.strong} accessibilityRole="header">
-          {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+          {month.toLocaleDateString(t.locale, { month: 'long', year: 'numeric' })}
         </Text>
-        <IconButton icon={ChevronRight} label="Next month" onPress={() => turn(1)} disabled={isCurrentMonth} />
+        <IconButton icon={ChevronRight} label={t.common.nextMonth} onPress={() => turn(1)} disabled={isCurrentMonth} />
       </View>
       <View style={styles.grid}>
-        {WEEKDAY_LABELS.map((label, i) => (
+        {t.common.weekdayInitials.map((label, i) => (
           <Text key={i} style={[styles.cell, styles.weekday]}>
             {label}
           </Text>
@@ -59,7 +61,7 @@ export default function Calendar({
               onPress={() => onSelect(isToday || isSelected ? null : date)}
               disabled={future}
               accessibilityRole="button"
-              accessibilityLabel={`${formatDate(date.toISOString())}${log ? `, ${log.note}` : ''}`}
+              accessibilityLabel={`${formatDate(date.toISOString(), t.locale)}${log ? `, ${log.note}` : ''}`}
               accessibilityState={{ selected: isSelected, disabled: future }}
               style={[styles.cell, styles.day, isToday && styles.dayToday, isSelected && styles.daySelected]}
             >

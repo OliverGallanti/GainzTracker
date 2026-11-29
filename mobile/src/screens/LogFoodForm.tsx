@@ -13,6 +13,7 @@ import { QUEUED, useQueued, type AddMealVars, type RemoveVars, type SaveFoodVars
 import { colors } from '../theme'
 import { Text, Button, Card, Chip, Field, IconButton, Muted, Sheet, animateLayout, styles } from '../ui'
 import ProductLookup from './ProductLookup'
+import { useT } from '../i18n'
 
 // Log food, in steps inside one full-screen sheet: pick where the food comes
 // from (My foods, the food database, or typed in), then say how much was eaten.
@@ -21,14 +22,6 @@ import ProductLookup from './ProductLookup'
 // sent now, or when the phone is back online.
 
 type Step = 'source' | 'mine' | 'database' | 'values' | 'amount' | 'editSaved'
-const TITLES: Record<Step, string> = {
-  source: 'Log food',
-  mine: 'My foods',
-  database: 'Food database',
-  values: 'Food values',
-  amount: 'Amount',
-  editSaved: 'Edit saved food',
-}
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 const text = (value: number | null) => (value == null ? '' : String(round1(value)))
@@ -51,6 +44,7 @@ export default function LogFood({
   day: Date // the day a new food is logged on
   onClose: () => void
 }) {
+  const t = useT()
   const [start] = useState(() => (editing ? fromMeal(editing) : null))
   const [stack, setStack] = useState<Step[]>([editing ? 'amount' : 'source'])
   const [draft, setDraft] = useState<FoodDraft>(start?.food ?? EMPTY_FOOD)
@@ -119,7 +113,7 @@ export default function LogFood({
       update.mutate({ label: values.description, id: editing.id, changes: values })
     } else {
       add.mutate({ label: values.description, meal: { id: randomUUID(), ...values, loggedAt: loggedAtOn(day) } })
-      if (saveToMine) saveFood.mutate({ label: `Save ${values.description}`, food: savedFrom(draft) })
+      if (saveToMine) saveFood.mutate({ label: t.phone.saveNamed(values.description), food: savedFrom(draft) })
       if (draft.savedId) {
         const ids = [draft.savedId, ...recent.filter((id) => id !== draft.savedId)].slice(0, 50)
         void AsyncStorage.setItem(RECENT_KEY, JSON.stringify(ids)).catch(() => {})
@@ -130,21 +124,21 @@ export default function LogFood({
 
   const deleteLogged = () => {
     if (!editing) return
-    remove.mutate({ label: `Remove ${editing.description}`, path: `/api/meals/${editing.id}`, cacheKey: ['today'], id: editing.id })
+    remove.mutate({ label: t.phone.removeNamed(editing.description), path: `/api/meals/${editing.id}`, cacheKey: ['today'], id: editing.id })
     onClose()
   }
 
   return (
-    <Sheet visible title={editing && step === 'amount' ? 'Edit food' : TITLES[step]} onClose={onClose} onBack={back}>
+    <Sheet visible title={editing && step === 'amount' ? t.logFood.editFood : t.logFood.steps[step]} onClose={onClose} onBack={back}>
       {step === 'source' && (
         <>
-          <Muted>Where does the food come from?</Muted>
-          <SourceOption icon={Star} title="My foods" detail="Foods you saved before" onPress={() => go('mine')} />
-          <SourceOption icon={Search} title="Search food database" detail="By name or barcode" onPress={() => go('database')} />
+          <Muted>{t.logFood.where}</Muted>
+          <SourceOption icon={Star} title={t.logFood.mine} detail={t.logFood.mineDetail} onPress={() => go('mine')} />
+          <SourceOption icon={Search} title={t.logFood.search} detail={t.logFood.searchDetail} onPress={() => go('database')} />
           <SourceOption
             icon={Pencil}
-            title="Enter manually"
-            detail="Type the nutrition values yourself"
+            title={t.logFood.manual}
+            detail={t.logFood.manualDetail}
             onPress={() => {
               setDraft(EMPTY_FOOD)
               go('values')
@@ -166,18 +160,18 @@ export default function LogFood({
 
       {step === 'database' && <ProductLookup onFound={(product) => toAmount(fromProduct(product))} />}
 
-      {step === 'values' && <ValuesForm draft={draft} submitLabel={previous === 'amount' ? 'Done' : 'Next'} onSubmit={valuesDone} />}
+      {step === 'values' && <ValuesForm draft={draft} submitLabel={previous === 'amount' ? t.common.done : t.common.next} onSubmit={valuesDone} />}
 
       {step === 'editSaved' && savedToEdit && (
         <ValuesForm
           draft={fromSaved(savedToEdit)}
-          submitLabel="Save"
+          submitLabel={t.common.save}
           onSubmit={(food) => {
-            updateSaved.mutate({ label: `Save ${food.name}`, food: { id: savedToEdit.id, ...savedFrom(food) } })
+            updateSaved.mutate({ label: t.phone.saveNamed(food.name), food: { id: savedToEdit.id, ...savedFrom(food) } })
             back?.()
           }}
           onDelete={() => {
-            remove.mutate({ label: `Remove ${savedToEdit.name}`, path: `/api/saved-foods/${savedToEdit.id}`, cacheKey: ['savedFoods'], id: savedToEdit.id })
+            remove.mutate({ label: t.phone.removeNamed(savedToEdit.name), path: `/api/saved-foods/${savedToEdit.id}`, cacheKey: ['savedFoods'], id: savedToEdit.id })
             back?.()
           }}
         />
@@ -185,12 +179,12 @@ export default function LogFood({
 
       {step === 'amount' && (
         <>
-          <Card title={draft.name || 'Unnamed food'} right={<Button label="Edit values" icon={Pencil} variant="small" onPress={() => go('values')} />}>
+          <Card title={draft.name || t.logFood.unnamed} right={<Button label={t.logFood.editValues} icon={Pencil} variant="small" onPress={() => go('values')} />}>
             {draft.brand && <Muted>{draft.brand}</Muted>}
-            <Muted>{perBasis(draft)}</Muted>
+            <Muted>{perBasis(draft, t)}</Muted>
             {draft.barcode && (
               <Muted>
-                {draft.servingSize ? `Label serving: ${draft.servingSize}. ` : ''}Values from{' '}
+                {draft.servingSize ? t.logFood.labelServing(draft.servingSize) : ''}{t.logFood.valuesFrom}{' '}
                 <Text
                   style={{ textDecorationLine: 'underline' }}
                   accessibilityRole="link"
@@ -198,18 +192,18 @@ export default function LogFood({
                 >
                   Open Food Facts
                 </Text>
-                , which anyone can edit: check them against the pack.
+                {t.logFood.anyoneCanEdit}
               </Muted>
             )}
           </Card>
 
-          <Card title="How much did you eat?">
+          <Card title={t.logFood.howMuch}>
             <View style={[styles.row, { alignItems: 'flex-end' }]}>
-              <Field label={unit === 'g' ? 'Grams' : 'Servings'} value={amount} onChange={setAmount} numeric />
+              <Field label={unit === 'g' ? t.logFood.grams : t.logFood.servings} value={amount} onChange={setAmount} numeric />
               {units.length > 1 && (
                 <View style={styles.row}>
                   {units.map((u) => (
-                    <Chip key={u} label={u === 'g' ? 'g' : 'servings'} selected={unit === u} onPress={() => setUnit(u)} />
+                    <Chip key={u} label={u === 'g' ? 'g' : t.logFood.servingsUnit} selected={unit === u} onPress={() => setUnit(u)} />
                   ))}
                 </View>
               )}
@@ -217,30 +211,30 @@ export default function LogFood({
             {units.length === 1 && (
               <Muted>
                 {draft.basis === '100g'
-                  ? 'To log it in servings, add a serving weight in Edit values.'
-                  : 'To log it in grams, add the weight of one serving in Edit values.'}
+                  ? t.logFood.toServings
+                  : t.logFood.toGrams}
               </Muted>
             )}
             <View style={local.total}>
               {eaten && eaten.calories != null ? (
                 <>
-                  <Text style={local.totalCalories}>{eaten.calories} cal</Text>
+                  <Text style={local.totalCalories}>{eaten.calories} {t.units.cal}</Text>
                   <Muted>
-                    {[formatMacro(eaten.proteinG, ' g protein'), formatMacro(eaten.fatG, ' g fat'), formatMacro(eaten.carbsG, ' g carbs')]
+                    {[formatMacro(eaten.proteinG, t.logFood.gProtein), formatMacro(eaten.fatG, t.logFood.gFat), formatMacro(eaten.carbsG, t.logFood.gCarbs)]
                       .filter(Boolean)
-                      .join(' · ') || 'No macros listed'}
+                      .join(' · ') || t.logFood.noMacros}
                   </Muted>
                 </>
               ) : (
-                <Muted>{draft.calories == null ? 'This food has no calories: add them in Edit values.' : 'Enter how much you ate.'}</Muted>
+                <Muted>{draft.calories == null ? t.logFood.noCalories : t.logFood.enterAmountDot}</Muted>
               )}
             </View>
           </Card>
 
-          <Card title="Meal">
+          <Card title={t.logFood.meal}>
             <View style={styles.chips}>
               {[...mealNames, OTHER_MEAL].map((name) => (
-                <Chip key={name} label={name} selected={mealName === name} onPress={() => setMealName(name)} />
+                <Chip key={name} label={name === OTHER_MEAL ? t.meals.other : name} selected={mealName === name} onPress={() => setMealName(name)} />
               ))}
             </View>
           </Card>
@@ -261,14 +255,14 @@ export default function LogFood({
                 importantForAccessibility="no"
               />
               <View style={{ flex: 1 }}>
-                <Text style={styles.text}>Save to My foods</Text>
-                <Muted>To log it again in two taps.</Muted>
+                <Text style={styles.text}>{t.logFood.saveToMine}</Text>
+                <Muted>{t.phone.saveToMineDetail}</Muted>
               </View>
             </Pressable>
           )}
 
-          <Button label={editing ? 'Save changes' : 'Add'} onPress={submit} disabled={!valid} />
-          {editing && <Button label="Delete this food" icon={Trash2} variant="secondary" onPress={deleteLogged} />}
+          <Button label={editing ? t.common.saveChanges : t.common.add} onPress={submit} disabled={!valid} />
+          {editing && <Button label={t.phone.deleteFood} icon={Trash2} variant="secondary" onPress={deleteLogged} />}
         </>
       )}
     </Sheet>
@@ -293,36 +287,37 @@ function SourceOption({ icon: Icon, title, detail, onPress }: { icon: LucideIcon
 }
 
 function MyFoods({ recent, onPick, onEdit }: { recent: string[]; onPick: (food: SavedFood) => void; onEdit: (food: SavedFood) => void }) {
+  const t = useT()
   const savedFoods = useSavedFoods()
   const [query, setQuery] = useState('')
   const foods = savedFoods.data ?? []
   // Recently logged first, then by name (the server's order).
   const shown = sortSavedFoods(foods, recent, query)
 
-  if (savedFoods.isPending) return <Muted>Loading…</Muted>
+  if (savedFoods.isPending) return <Muted>{t.common.loading}</Muted>
   if (foods.length === 0) {
-    return <Muted>No saved foods yet. When you log a food, turn on “Save to My foods” and it shows up here.</Muted>
+    return <Muted>{t.phone.mineEmpty}</Muted>
   }
   return (
     <>
-      <Field label="Search my foods" value={query} onChange={setQuery} placeholder={`${foods.length} saved`} />
+      <Field label={t.logFood.mineSearchLabel} value={query} onChange={setQuery} placeholder={t.phone.savedCount(foods.length)} />
       <View>
         {shown.map((food) => (
           <View key={food.id} style={local.food}>
             <Pressable
               onPress={() => onPick(food)}
               accessibilityRole="button"
-              accessibilityLabel={`Log ${food.name}, ${perBasis(fromSaved(food))}`}
+              accessibilityLabel={t.phone.logNamed(food.name, perBasis(fromSaved(food), t))}
               style={({ pressed }) => [{ flex: 1, paddingVertical: 8 }, pressed && styles.dim]}
             >
               <Text style={styles.text}>{food.name}</Text>
-              <Muted>{perBasis(fromSaved(food))}</Muted>
+              <Muted>{perBasis(fromSaved(food), t)}</Muted>
             </Pressable>
             {/* A food saved offline has no server id yet, so it can't be edited until it syncs. */}
-            {!food.id.startsWith('unsent:') && <IconButton icon={Pencil} label={`Edit ${food.name}`} onPress={() => onEdit(food)} />}
+            {!food.id.startsWith('unsent:') && <IconButton icon={Pencil} label={t.logFood.editNamed(food.name)} onPress={() => onEdit(food)} />}
           </View>
         ))}
-        {shown.length === 0 && <Muted>No saved food matches “{query.trim()}”.</Muted>}
+        {shown.length === 0 && <Muted>{t.logFood.mineNoMatch(query.trim())}</Muted>}
       </View>
     </>
   )
@@ -340,6 +335,7 @@ function ValuesForm({
   onSubmit: (food: FoodDraft) => void
   onDelete?: () => void
 }) {
+  const t = useT()
   const [name, setName] = useState(draft.name)
   const [basis, setBasis] = useState(draft.basis)
   const [servingG, setServingG] = useState(text(draft.servingG))
@@ -360,33 +356,33 @@ function ValuesForm({
 
   return (
     <>
-      <Card title="Food">
-        <Field label="Name" value={name} onChange={setName} placeholder="e.g. Chicken and rice" />
+      <Card title={t.phone.food}>
+        <Field label={t.logFood.name} value={name} onChange={setName} placeholder={t.logFood.namePlaceholder} />
       </Card>
 
-      <Card title="Nutrition values">
-        <Text style={styles.label}>The values below are for</Text>
+      <Card title={t.logFood.nutrition}>
+        <Text style={styles.label}>{t.logFood.valuesFor}</Text>
         <View style={styles.row}>
           <Chip label="100 g" selected={basis === '100g'} onPress={() => setBasis('100g')} style={local.half} />
-          <Chip label="1 serving" selected={basis === 'serving'} onPress={() => setBasis('serving')} style={local.half} />
+          <Chip label={t.logFood.oneServing} selected={basis === 'serving'} onPress={() => setBasis('serving')} style={local.half} />
         </View>
         <Field
-          label={basis === '100g' ? 'Serving weight in g (optional)' : 'Weight of one serving in g (optional)'}
+          label={basis === '100g' ? t.phone.servingWeight : t.phone.servingWeightGrams}
           value={servingG}
           onChange={setServingG}
           numeric
-          placeholder={basis === '100g' ? 'Lets you log it in servings too' : 'Lets you log it in grams too'}
+          placeholder={basis === '100g' ? t.phone.servingsToo : t.phone.gramsToo}
         />
         <View style={[styles.row, { flexWrap: 'wrap' }]}>
-          <Field label="Calories" value={n.calories} onChange={(v) => setN({ ...n, calories: v })} numeric />
-          <Field label="Protein (g)" value={n.proteinG} onChange={(v) => setN({ ...n, proteinG: v })} numeric />
-          <Field label="Fat (g)" value={n.fatG} onChange={(v) => setN({ ...n, fatG: v })} numeric />
-          <Field label="Carbs (g)" value={n.carbsG} onChange={(v) => setN({ ...n, carbsG: v })} numeric />
+          <Field label={t.macros.calories} value={n.calories} onChange={(v) => setN({ ...n, calories: v })} numeric />
+          <Field label={t.macros.grams.proteinG} value={n.proteinG} onChange={(v) => setN({ ...n, proteinG: v })} numeric />
+          <Field label={t.macros.grams.fatG} value={n.fatG} onChange={(v) => setN({ ...n, fatG: v })} numeric />
+          <Field label={t.macros.grams.carbsG} value={n.carbsG} onChange={(v) => setN({ ...n, carbsG: v })} numeric />
         </View>
       </Card>
 
       <Button label={submitLabel} onPress={submit} disabled={!valid} />
-      {onDelete && <Button label="Delete saved food" icon={Trash2} variant="secondary" onPress={onDelete} />}
+      {onDelete && <Button label={t.logFood.deleteSaved} icon={Trash2} variant="secondary" onPress={onDelete} />}
     </>
   )
 }

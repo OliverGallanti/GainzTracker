@@ -37,6 +37,7 @@ Track what you eat, what you weigh and how you train, in one place: a web app an
 - **Sign in with Google**, or on the web with a passkey (fingerprint, face or security key, no password).
 - **Profile:** sex, age, activity level, height and goals, which the calorie estimate and strength levels use.
 - **Delete your account:** from the profile, on the web or the phone. Everything is erased at once.
+- **English, Spanish or French:** picked in the web header or the phone's Profile tab; it starts in your device's language.
 
 ### Web and Android
 
@@ -52,7 +53,7 @@ Both apps cover everything above, with a few differences:
 ## Why it exists
 
 - **One place for the daily stuff.** Food, weight and training together, instead of three apps.
-- **One codebase, two apps.** The web and Android apps share their logic and API types (`shared/`), so a rule like the weekly streak or the macro maths is written once.
+- **One codebase, two apps.** The web and Android apps share their logic and API types (`shared/`), so a rule like the weekly streak or the macro maths is written once. The text in each language lives there too (`shared/src/strings/`), one typed object per language, so a missing translation fails the typecheck.
 - **Free and offline-friendly.** It runs on free hosting (Render and Neon). The Android app opens on saved data with no signal and sends what you log once it's back online.
 
 ## How it's built

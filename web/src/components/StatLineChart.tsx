@@ -1,5 +1,6 @@
 import { chartYDomain } from '@gainz/shared/chart'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useT } from '../lib/i18n'
 
 // Chart chrome mapped to the app's theme tokens (index.css) rather than
 // Recharts' bright defaults — resolved to plain hex (not CSS var references)
@@ -11,9 +12,9 @@ const TOOLTIP_BG = '#16495d' // card, solid (not the card's translucent bg)
 const TOOLTIP_BORDER = '#40656d' // secondary blended ~40% into card — matches border-secondary/40
 const GOAL_COLOR = '#facc15' // Tailwind yellow-400 — deliberately distinct from amber (already "needs attention" elsewhere) so a goal line reads as its own thing
 
-function formatDateTick(iso: string | number, showYear: boolean) {
+function formatDateTick(iso: string | number, showYear: boolean, locale: string) {
   return new Date(iso).toLocaleDateString(
-    undefined,
+    locale,
     showYear ? { month: 'short', day: 'numeric', year: '2-digit' } : { month: 'short', day: 'numeric' },
   )
 }
@@ -25,12 +26,14 @@ function TooltipContent({
   label = undefined,
   unit,
   decimals,
+  locale,
 }: {
   active?: boolean
   payload?: { value: number }[]
   label?: number
   unit: string
   decimals: number
+  locale: string
 }) {
   if (!active || !payload?.length) return null
   return (
@@ -38,7 +41,7 @@ function TooltipContent({
       className="rounded-lg border px-3 py-2 text-xs shadow-lg"
       style={{ backgroundColor: TOOLTIP_BG, borderColor: TOOLTIP_BORDER }}
     >
-      <p className="text-third/60">{label != null && formatDateTick(label, true)}</p>
+      <p className="text-third/60">{label != null && formatDateTick(label, true, locale)}</p>
       <p className="font-semibold text-third">
         {payload[0].value.toFixed(decimals)} {unit}
       </p>
@@ -76,6 +79,7 @@ export function StatLineChart({
 }) {
   // Includes the goal and reference lines, so none of them render off-screen
   // (shared with the mobile chart).
+  const t = useT()
   const values = data.map((d) => d.value).filter((v): v is number => v != null)
   const yDomain = chartYDomain(values, [...(goal != null ? [goal] : []), ...referenceLines.map((r) => r.value)]) ?? [0, 1]
 
@@ -92,7 +96,7 @@ export function StatLineChart({
             dataKey={(d) => new Date(d.loggedAt).getTime()}
             type="number"
             domain={xDomain ?? ['dataMin', 'dataMax']}
-            tickFormatter={(v) => formatDateTick(v, showYear)}
+            tickFormatter={(v) => formatDateTick(v, showYear, t.locale)}
             stroke={AXIS_COLOR}
             tick={{ fill: AXIS_COLOR, fontSize: 11 }}
             tickLine={false}
@@ -107,7 +111,7 @@ export function StatLineChart({
             width={40}
             domain={yDomain}
           />
-          <Tooltip content={<TooltipContent unit={unit} decimals={decimals} />} cursor={{ stroke: GRID_COLOR }} />
+          <Tooltip content={<TooltipContent unit={unit} decimals={decimals} locale={t.locale} />} cursor={{ stroke: GRID_COLOR }} />
           {referenceLines.map((r) => (
             <ReferenceLine
               key={r.label}
@@ -123,7 +127,7 @@ export function StatLineChart({
               y={goal}
               stroke={GOAL_COLOR}
               strokeDasharray="4 4"
-              label={{ value: 'Goal', position: 'insideTopRight', fill: GOAL_COLOR, fontSize: 10 }}
+              label={{ value: t.weight.goalLine, position: 'insideTopRight', fill: GOAL_COLOR, fontSize: 10 }}
             />
           )}
           <Line

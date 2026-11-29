@@ -4,8 +4,10 @@ import { Image } from 'expo-image'
 import { useAuth } from '../auth'
 import { colors } from '../theme'
 import { Text } from '../ui'
+import { useT } from '../i18n'
 
 export default function SignInScreen() {
+  const t = useT()
   const { signIn } = useAuth()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -19,7 +21,7 @@ export default function SignInScreen() {
       // Dev builds show the real cause (e.g. Google's DEVELOPER_ERROR when the
       // Android OAuth client or its SHA-1 is missing); release builds stay generic.
       const detail = err instanceof Error ? `${(err as { code?: string }).code ?? ''} ${err.message}`.trim() : String(err)
-      setError(__DEV__ ? `Could not sign in: ${detail}` : 'Could not sign in: please try again')
+      setError(__DEV__ ? `${t.phone.signInFailedShort} ${detail}` : t.phone.signInFailed)
     } finally {
       setPending(false)
     }
@@ -36,7 +38,7 @@ export default function SignInScreen() {
         style={styles.logo}
         accessibilityLabel="Gainz.Tracker"
       />
-      <Text style={styles.subtitle}>Track your macros, weight and training.</Text>
+      <Text style={styles.subtitle}>{t.phone.tagline}</Text>
 
       <Pressable
         onPress={handleSignIn}
@@ -44,7 +46,7 @@ export default function SignInScreen() {
         accessibilityRole="button"
         style={({ pressed }) => [styles.button, (pressed || pending) && styles.buttonPressed]}
       >
-        {pending ? <ActivityIndicator color={colors.main} /> : <Text style={styles.buttonText}>Sign in with Google</Text>}
+        {pending ? <ActivityIndicator color={colors.main} /> : <Text style={styles.buttonText}>{t.auth.google}</Text>}
       </Pressable>
 
       {error && <Text style={styles.error}>{error}</Text>}

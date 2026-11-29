@@ -3,9 +3,11 @@ import { loggedAtOn } from '@gainz/shared/dates'
 import type { WeightEntry } from '@gainz/shared/types'
 import { api } from '../lib/api'
 import { useSubmit } from '../lib/useSubmit'
+import { useT } from '../lib/i18n'
 
 // Logs a weigh-in on `day`, or edits `editing` (its day stays).
 function WeightForm({ day, editing, onSaved, onCancel }: { day: Date; editing?: WeightEntry; onSaved: () => void; onCancel: () => void }) {
+  const t = useT()
   const [form, setForm] = useState({
     weightKg: editing ? String(editing.weightKg) : '',
     bodyFatPercent: editing?.bodyFatPercent != null ? String(editing.bodyFatPercent) : '',
@@ -26,12 +28,12 @@ function WeightForm({ day, editing, onSaved, onCancel }: { day: Date; editing?: 
       })
     }
     onSaved()
-  }, editing ? 'Could not save that change: please try again' : 'Could not log that weight: please check the values and try again')
+  }, editing ? t.logFood.saveFailed : t.weight.logFailed)
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-third">Weight (kg)</span>
+        <span className="text-third">{t.weight.weightKg}</span>
         <input
           type="number"
           min="0"
@@ -44,7 +46,7 @@ function WeightForm({ day, editing, onSaved, onCancel }: { day: Date; editing?: 
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-third">Body fat % (optional)</span>
+        <span className="text-third">{t.weight.bodyFatOptional}</span>
         <input
           type="number"
           min="0"
@@ -62,14 +64,14 @@ function WeightForm({ day, editing, onSaved, onCancel }: { day: Date; editing?: 
           disabled={saving}
           className="flex-1 rounded-lg bg-third px-4 py-2 text-sm font-medium text-main transition hover:bg-third/90 disabled:opacity-60 active:scale-[0.98]"
         >
-          {saving ? 'Saving…' : editing ? 'Save' : 'Add'}
+          {saving ? t.common.saving : editing ? t.common.save : t.common.add}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-lg border border-secondary/40 px-4 py-2 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
         >
-          Cancel
+          {t.common.cancel}
         </button>
       </div>
 

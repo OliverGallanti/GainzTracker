@@ -7,9 +7,10 @@ import { ACTIVITY_LEVELS } from '@gainz/shared/tdee'
 import { useLoad } from '../lib/useLoad'
 import { useSubmit } from '../lib/useSubmit'
 import { isPasskeyCancellation, registerPasskey } from '../lib/webauthn'
+import { useT } from '../lib/i18n'
 
-function formatDate(isoString: string) {
-  return new Date(isoString).toLocaleDateString(undefined, {
+function formatDate(isoString: string, locale: string) {
+  return new Date(isoString).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -23,6 +24,7 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
   // Profile fields come from the shared /api/me resource; saving one reloads it
   // so the dashboard's completeness badge and every card reading the profile
   // update too, with no plumbing back up the tree.
+  const t = useT()
   const me = useMe()
   const sex = me.data ? me.data.sex ?? null : undefined // null = unset, undefined = loading
   const age = me.data?.age ?? null
@@ -35,14 +37,14 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
   const saveProfile = (fields: Partial<Me>) =>
     api('/api/me', { method: 'PUT', body: JSON.stringify(fields) }).then(me.reload)
 
-  const sexSubmit = useSubmit((value) => saveProfile({ sex: value }), 'Could not save your sex')
+  const sexSubmit = useSubmit((value) => saveProfile({ sex: value }), t.profile.sexFailed)
   const ageSubmit = useSubmit(
     () => saveProfile({ age: Number(ageValue) }),
-    'Could not save your age',
+    t.profile.ageFailed,
   )
   const activitySubmit = useSubmit(
     (value) => saveProfile({ activityLevel: value }),
-    'Could not save your activity level',
+    t.profile.activityFailed,
   )
   const profileSaveError = sexSubmit.error ?? ageSubmit.error ?? activitySubmit.error
 
@@ -68,7 +70,7 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
       throw err
     }
     passkeys.reload()
-  }, 'Could not add that passkey: please try again')
+  }, t.profile.passkeyFailed)
 
   const handleRemovePasskey = async (id: string) => {
     await api(`/api/passkeys/${id}`, { method: 'DELETE' })
@@ -82,7 +84,7 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
         onClick={onBack}
         className="self-start text-xs font-medium text-third/60 transition hover:text-third"
       >
-        ← Back to dashboard
+        {t.profile.back}
       </button>
 
       <div className="glow-card rounded-2xl border border-secondary/40 bg-card/90 p-6 text-center shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
@@ -98,9 +100,9 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
       </div>
 
       <div className="glow-card rounded-2xl border border-secondary/40 bg-card/90 p-6 text-left shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
-        <h2 className="card-title">Profile details</h2>
+        <h2 className="card-title">{t.profile.details}</h2>
         <p className="mt-1 text-xs text-third/60">
-          Powers the Big 4 strength-level rating and the TDEE calorie estimate. Nothing else depends on it.
+          {t.profile.detailsIntro}
         </p>
 
         {missing.length > 0 && (
@@ -108,22 +110,21 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
             role="status"
             className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-300"
           >
-            Missing info: {missing.join(', ')}. Without it the calorie estimate and strength ratings can't be
-            calculated.
+            {t.profile.missing(missing.map((field) => t.onboarding.fields[field as keyof typeof t.onboarding.fields]).join(', '))}
           </p>
         )}
 
         {me.error && (
           <p className="mt-2 text-xs text-red-400">
-            Could not load your profile details:{' '}
+            {t.profile.loadFailed}{' '}
             <button type="button" onClick={me.reload} className="underline hover:no-underline">
-              retry
+              {t.common.retry}
             </button>
           </p>
         )}
 
         <div className="mt-3 flex items-center gap-2">
-          <span className="text-xs text-third/60">Sex</span>
+          <span className="text-xs text-third/60">{t.profile.sex}</span>
           {['male', 'female'].map((value) => (
             <button
               key={value}
@@ -134,13 +135,13 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
                 sex === value ? 'bg-third text-main' : 'text-third/60 hover:text-third'
               }`}
             >
-              {value === 'male' ? 'Male' : 'Female'}
+              {value === 'male' ? t.profile.male : t.profile.female}
             </button>
           ))}
         </div>
 
         <form onSubmit={ageSubmit.submit} className="mt-3 flex items-center gap-2 text-xs">
-          <span className="text-third/60">Age</span>
+          <span className="text-third/60">{t.profile.age}</span>
           <input
             type="number"
             min="10"
@@ -160,12 +161,12 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
                 : 'border border-secondary/40 text-third/60'
             }`}
           >
-            {ageSubmit.saving ? 'Saving…' : ageChanged ? 'Save age' : 'Saved'}
+            {ageSubmit.saving ? t.common.saving : ageChanged ? t.profile.saveAge : t.profile.saved}
           </button>
         </form>
 
         <div className="mt-3 flex items-center gap-2 text-xs">
-          <span className="shrink-0 text-third/60">Activity</span>
+          <span className="shrink-0 text-third/60">{t.profile.activity}</span>
           <select
             value={activityLevel ?? ''}
             onChange={(e) => activitySubmit.submit(e.target.value)}
@@ -173,41 +174,41 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
             className="w-full rounded-md border border-secondary/40 bg-main px-2 py-1 text-third outline-none focus:border-secondary disabled:opacity-60"
           >
             <option value="" disabled>
-              Select…
+              {t.profile.select}
             </option>
             {ACTIVITY_LEVELS.map((level) => (
               <option key={level.key} value={level.key}>
-                {level.label}
+                {t.profile.activityLevels[level.key as keyof typeof t.profile.activityLevels]}
               </option>
             ))}
           </select>
         </div>
 
         {profileSaveError && (
-          <p className="mt-2 text-xs text-red-400">{profileSaveError}: please try again</p>
+          <p className="mt-2 text-xs text-red-400">{t.profile.pleaseRetry(profileSaveError)}</p>
         )}
       </div>
 
       <div className="glow-card rounded-2xl border border-secondary/40 bg-card/90 p-6 text-left shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
-        <h2 className="card-title">Passkeys</h2>
+        <h2 className="card-title">{t.profile.passkeys}</h2>
         <p className="mt-1 text-xs text-third/60">
-          Sign in without Google using your device's fingerprint, face, or PIN.
+          {t.profile.passkeysIntro}
         </p>
 
         <ul className="mt-4 flex flex-col gap-2">
           {passkeys.data === undefined && !passkeys.error && (
-            <li className="text-xs text-third/60">Loading…</li>
+            <li className="text-xs text-third/60">{t.common.loading}</li>
           )}
           {passkeys.error && (
             <li className="text-xs text-red-400">
-              Could not load your passkeys:{' '}
+              {t.profile.passkeysFailed}{' '}
               <button type="button" onClick={passkeys.reload} className="underline hover:no-underline">
-                retry
+                {t.common.retry}
               </button>
             </li>
           )}
           {passkeys.data?.length === 0 && (
-            <li className="text-xs text-third/60">No passkeys registered yet.</li>
+            <li className="text-xs text-third/60">{t.profile.noPasskeys}</li>
           )}
           {passkeys.data?.map((passkey) => (
             <li
@@ -215,15 +216,15 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
               className="flex items-center justify-between rounded-lg border border-secondary/25 px-3 py-2 text-sm"
             >
               <div>
-                <p className="text-third">{passkey.deviceLabel ?? 'Passkey'}</p>
-                <p className="text-xs text-third/60">Added {formatDate(passkey.createdAt)}</p>
+                <p className="text-third">{passkey.deviceLabel ?? t.profile.passkey}</p>
+                <p className="text-xs text-third/60">{t.profile.added(formatDate(passkey.createdAt, t.locale))}</p>
               </div>
               <button
                 type="button"
                 onClick={() => handleRemovePasskey(passkey.id)}
                 className="text-xs font-medium text-third/60 transition hover:text-red-400"
               >
-                Remove
+                {t.common.remove}
               </button>
             </li>
           ))}
@@ -235,7 +236,7 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
           disabled={passkeyPending}
           className="mt-4 w-full rounded-lg border border-secondary/40 px-4 py-2.5 text-sm font-medium text-third transition hover:border-secondary disabled:opacity-60 active:scale-[0.98]"
         >
-          {passkeyPending ? 'Waiting for your passkey…' : 'Add a passkey'}
+          {passkeyPending ? t.auth.passkeyWaiting : t.profile.addPasskey}
         </button>
 
         {passkeyError && <p className="mt-2 text-center text-xs text-red-400">{passkeyError}</p>}
@@ -249,24 +250,24 @@ function ProfileSecurityPage({ user, onBack, onDeleted }: { user: Me; onBack: ()
 // Erases the account and everything in it on the server (the session too),
 // then returns to the sign-in screen.
 function DeleteAccountCard({ onDeleted }: { onDeleted: () => void }) {
+  const t = useT()
   const [typed, setTyped] = useState('')
   const { submit, saving, error } = useSubmit(async () => {
     await api('/api/me', { method: 'DELETE', body: JSON.stringify({ confirm: 'DELETE' }) })
     onDeleted()
-  }, 'Could not delete your account: please try again')
+  }, t.profile.deleteFailed)
 
   return (
     <form
       onSubmit={submit}
       className="glow-card rounded-2xl border border-red-400/40 bg-card/90 p-6 text-left shadow-2xl shadow-black/40 backdrop-blur sm:p-8"
     >
-      <h2 className="card-title">Delete account</h2>
+      <h2 className="card-title">{t.profile.deleteTitle}</h2>
       <p className="mt-1 text-xs text-third/60">
-        This erases your account and everything in it: profile, foods, weights, routines, training and passkeys, on
-        the website and the phone. <span className="font-medium text-third">It happens at once and can't be undone.</span>
+        {t.profile.deleteIntro} <span className="font-medium text-third">{t.profile.deleteWarning}</span>
       </p>
       <label className="mt-4 flex flex-col gap-1 text-sm">
-        <span className="text-third">Type DELETE to confirm</span>
+        <span className="text-third">{t.profile.typeToConfirm(t.profile.deleteWord)}</span>
         <input
           type="text"
           value={typed}
@@ -277,10 +278,10 @@ function DeleteAccountCard({ onDeleted }: { onDeleted: () => void }) {
       </label>
       <button
         type="submit"
-        disabled={typed !== 'DELETE' || saving}
+        disabled={typed.trim().toUpperCase() !== t.profile.deleteWord || saving}
         className="mt-4 w-full rounded-lg bg-red-400 px-4 py-2.5 text-sm font-medium text-main transition hover:bg-red-400/90 disabled:opacity-40 active:scale-[0.98]"
       >
-        {saving ? 'Deleting…' : 'Delete my account'}
+        {saving ? t.profile.deleting : t.profile.deleteButton}
       </button>
       {error && <p className="mt-2 text-center text-xs text-red-400">{error}</p>}
     </form>

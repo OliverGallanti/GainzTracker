@@ -15,13 +15,15 @@ import WeightScreen from './screens/WeightScreen'
 import { colors } from './theme'
 import { Text, Button, Card, ErrorBoundary, ErrorText, Muted, Screen } from './ui'
 import { setWorkout, since, useNow, useWorkout } from './workout'
+import { useT } from './i18n'
 
+// Labels: t.tabs[key].
 const TABS = [
-  { key: 'today', label: 'Today', Page: TodayScreen, Icon: Utensils },
-  { key: 'weight', label: 'Weight', Page: WeightScreen, Icon: Scale },
-  { key: 'training', label: 'Training', Page: TrainingScreen, Icon: CalendarDays },
-  { key: 'bigFour', label: 'Big 4', Page: BigFourScreen, Icon: Dumbbell },
-  { key: 'profile', label: 'Profile', Page: ProfileScreen, Icon: User },
+  { key: 'today', Page: TodayScreen, Icon: Utensils },
+  { key: 'weight', Page: WeightScreen, Icon: Scale },
+  { key: 'training', Page: TrainingScreen, Icon: CalendarDays },
+  { key: 'bigFour', Page: BigFourScreen, Icon: Dumbbell },
+  { key: 'profile', Page: ProfileScreen, Icon: User },
 ] as const
 
 // Five screens don't need a navigation library: a fixed header, the screens side
@@ -29,6 +31,7 @@ const TABS = [
 // and the bar. ponytail: no back-stack or deep links; add a navigator when a
 // screen needs to push another.
 export default function Tabs() {
+  const t = useT()
   const [index, setIndex] = useState(0)
   const pager = useRef<ScrollViewInstance>(null)
   const { width } = useWindowDimensions()
@@ -59,17 +62,17 @@ export default function Tabs() {
       {(!online || sync.waiting > 0) && (
         <View style={styles.offline} accessibilityRole="alert" accessibilityLiveRegion="polite">
           <Text style={styles.offlineText}>
-            {!online ? 'Offline: showing saved data. ' : ''}
-            {sync.waiting > 0 ? `Waiting to sync (${sync.waiting}).` : 'What you log is sent when you reconnect.'}
+            {!online ? t.phone.offline : ''}
+            {sync.waiting > 0 ? t.phone.waiting(sync.waiting) : t.phone.sentLater}
           </Text>
         </View>
       )}
 
       {sync.failed.map((item) => (
         <View key={item.mutationId} style={styles.failed} accessibilityRole="alert">
-          <Text style={styles.failedText}>Couldn't save: {item.variables.label}</Text>
-          <Button label="Retry" variant="small" onPress={() => sync.retry(item)} />
-          <Button label="Dismiss" variant="small" onPress={() => sync.dismiss(item.mutationId)} />
+          <Text style={styles.failedText}>{t.phone.couldntSave(item.variables.label)}</Text>
+          <Button label={t.phone.retry} variant="small" onPress={() => sync.retry(item)} />
+          <Button label={t.phone.dismiss} variant="small" onPress={() => sync.dismiss(item.mutationId)} />
         </View>
       ))}
 
@@ -82,16 +85,16 @@ export default function Tabs() {
         onMomentumScrollEnd={(e) => setIndex(Math.min(TABS.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width))))}
         style={styles.body}
       >
-        {TABS.map(({ key, label, Page }) => (
+        {TABS.map(({ key, Page }) => (
           <View key={key} style={{ width }}>
             {/* Every tab is drawn at once, so one that breaks mustn't take the others with it. */}
             <ErrorBoundary
               fallback={(error, retry) => (
                 <Screen>
-                  <Card title={label}>
-                    <ErrorText>Something went wrong on this screen.</ErrorText>
+                  <Card title={t.tabs[key]}>
+                    <ErrorText>{t.phone.screenBroke}</ErrorText>
                     <Muted>{error.message}</Muted>
-                    <Button label="Try again" onPress={retry} />
+                    <Button label={t.common.tryAgain} onPress={retry} />
                   </Card>
                 </Screen>
               )}
@@ -102,21 +105,21 @@ export default function Tabs() {
         ))}
       </ScrollView>
 
-      <WorkoutBar onOpen={() => go(TABS.findIndex((t) => t.key === 'training'))} />
+      <WorkoutBar onOpen={() => go(TABS.findIndex((tab) => tab.key === 'training'))} />
       <LiveWorkout />
 
       <View style={[styles.bar, { paddingBottom: insets.bottom }]} accessibilityRole="tablist">
-        {TABS.map((t, i) => (
+        {TABS.map((tab, i) => (
           <Pressable
-            key={t.key}
+            key={tab.key}
             onPress={() => go(i)}
             accessibilityRole="tab"
-            accessibilityLabel={t.label}
+            accessibilityLabel={t.tabs[tab.key]}
             accessibilityState={{ selected: index === i }}
             style={styles.tab}
           >
-            <t.Icon size={20} color={index === i ? colors.text : colors.muted} />
-            <Text style={[styles.tabText, index === i && styles.tabTextSelected]}>{t.label}</Text>
+            <tab.Icon size={20} color={index === i ? colors.text : colors.muted} />
+            <Text style={[styles.tabText, index === i && styles.tabTextSelected]}>{t.tabs[tab.key]}</Text>
             <View style={[styles.indicator, index === i && styles.indicatorSelected]} />
           </Pressable>
         ))}
@@ -143,12 +146,13 @@ function WorkoutBar({ onOpen }: { onOpen: () => void }) {
 
 // Its own component, so the clock only ticks while the bar is showing.
 function WorkoutBarClock({ startedAt, day, onPress }: { startedAt: number; day: string; onPress: () => void }) {
+  const t = useT()
   const now = useNow()
   const time = formatSeconds(since(startedAt, now))
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${day} workout in progress, ${time}. Open`} style={styles.workoutBar}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t.phone.workoutBarLabel(day, time)} style={styles.workoutBar}>
       <Timer size={18} color={colors.main} />
-      <Text style={styles.workoutBarText}>{day} in progress</Text>
+      <Text style={styles.workoutBarText}>{t.phone.inProgress(day)}</Text>
       <Text style={[styles.workoutBarText, { fontVariant: ['tabular-nums'] }]}>{time}</Text>
     </Pressable>
   )

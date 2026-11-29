@@ -12,6 +12,7 @@ import { INPUT, SECTION, round1, withoutNulls, RECENT_KEY, readRecent, SAVED_FOO
 import { IconButton, Toggle, SourceOption } from './logFood/parts'
 import MyFoods from './logFood/MyFoods'
 import ValuesForm from './logFood/ValuesForm'
+import { useT } from '../lib/i18n'
 
 // Log food, in steps inside one dialog, like the phone: pick where the food
 // comes from (My foods, the food database, or typed in), then say how much was
@@ -20,14 +21,6 @@ import ValuesForm from './logFood/ValuesForm'
 // (@gainz/shared/foods).
 
 type Step = 'source' | 'mine' | 'database' | 'values' | 'amount' | 'editSaved'
-const TITLES: Record<Step, string> = {
-  source: 'Log food',
-  mine: 'My foods',
-  database: 'Food database',
-  values: 'Food values',
-  amount: 'Amount',
-  editSaved: 'Edit saved food',
-}
 function LogFoodDialog({
   mealNames,
   defaultMeal,
@@ -43,6 +36,7 @@ function LogFoodDialog({
   onChanged: () => void // today's foods changed: reload them
   onClose: () => void
 }) {
+  const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   const [start] = useState(() => (editing ? fromMeal(editing) : null))
   const [stack, setStack] = useState<Step[]>([editing ? 'amount' : 'source'])
@@ -88,7 +82,7 @@ function LogFoodDialog({
   const valid = result != null && result.calories != null && draft.name.trim() !== ''
 
   const { submit, saving, error } = useSubmit(async () => {
-    if (!result || result.calories == null) throw new ValidationError('Enter how much you ate')
+    if (!result || result.calories == null) throw new ValidationError(t.logFood.enterAmount)
     const values = {
       description: draft.name.trim(),
       calories: result.calories,
@@ -120,14 +114,14 @@ function LogFoodDialog({
     }
     onChanged()
     dialog.current?.close()
-  }, editing ? 'Could not save that change: please try again' : 'Could not log that food: please try again')
+  }, editing ? t.logFood.saveFailed : t.logFood.logFailed)
 
   const { submit: deleteLogged, saving: deleting } = useSubmit(async () => {
     if (!editing) return
     await api(`/api/meals/${editing.id}`, { method: 'DELETE' })
     onChanged()
     dialog.current?.close()
-  }, 'Could not delete that food: please try again')
+  }, t.logFood.deleteFailed)
 
   const saved = useSubmit(async (food: FoodDraft | null) => {
     if (!savedToEdit) return
@@ -138,7 +132,7 @@ function LogFoodDialog({
     }
     savedFoods.reload()
     back()
-  }, 'Could not save that food: is the name already used by another saved food?')
+  }, t.logFood.savedFailed)
 
   return (
     <dialog
@@ -149,22 +143,22 @@ function LogFoodDialog({
       className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-secondary/40 bg-card p-5 text-left text-third shadow-2xl shadow-black/60 backdrop:bg-black/60 sm:p-6"
     >
       <div className="mb-4 flex items-center gap-2">
-        {stack.length > 1 && <IconButton icon={ChevronLeft} label="Back" onClick={back} />}
+        {stack.length > 1 && <IconButton icon={ChevronLeft} label={t.common.back} onClick={back} />}
         <h2 id="log-food-title" className="flex-1 truncate text-base font-semibold">
-          {editing && step === 'amount' ? 'Edit food' : TITLES[step]}
+          {editing && step === 'amount' ? t.logFood.editFood : t.logFood.steps[step]}
         </h2>
-        <IconButton icon={X} label="Close" onClick={() => dialog.current?.close()} />
+        <IconButton icon={X} label={t.common.close} onClick={() => dialog.current?.close()} />
       </div>
 
       {step === 'source' && (
         <div className="flex flex-col gap-3">
-          <p className="text-xs text-third/60">Where does the food come from?</p>
-          <SourceOption icon={Star} title="My foods" detail="Foods you saved before" onClick={() => go('mine')} />
-          <SourceOption icon={Search} title="Search food database" detail="By name or barcode" onClick={() => go('database')} />
+          <p className="text-xs text-third/60">{t.logFood.where}</p>
+          <SourceOption icon={Star} title={t.logFood.mine} detail={t.logFood.mineDetail} onClick={() => go('mine')} />
+          <SourceOption icon={Search} title={t.logFood.search} detail={t.logFood.searchDetail} onClick={() => go('database')} />
           <SourceOption
             icon={Pencil}
-            title="Enter manually"
-            detail="Type the nutrition values yourself"
+            title={t.logFood.manual}
+            detail={t.logFood.manualDetail}
             onClick={() => {
               setDraft(EMPTY_FOOD)
               go('values')
@@ -188,12 +182,12 @@ function LogFoodDialog({
 
       {step === 'database' && <ProductLookup onFound={(product) => toAmount(fromProduct(product))} />}
 
-      {step === 'values' && <ValuesForm draft={draft} submitLabel={previous === 'amount' ? 'Done' : 'Next'} onSubmit={valuesDone} />}
+      {step === 'values' && <ValuesForm draft={draft} submitLabel={previous === 'amount' ? t.common.done : t.common.next} onSubmit={valuesDone} />}
 
       {step === 'editSaved' && savedToEdit && (
         <ValuesForm
           draft={fromSaved(savedToEdit)}
-          submitLabel={saved.saving ? 'Saving…' : 'Save'}
+          submitLabel={saved.saving ? t.common.saving : t.common.save}
           onSubmit={(food) => saved.submit(food)}
           onDelete={() => saved.submit(null)}
           error={saved.error}
@@ -205,18 +199,18 @@ function LogFoodDialog({
           <section className={SECTION}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-semibold">{draft.name || 'Unnamed food'}</h3>
+                <h3 className="truncate text-sm font-semibold">{draft.name || t.logFood.unnamed}</h3>
                 {draft.brand && <p className="text-xs text-third/60">{draft.brand}</p>}
-                <p className="text-xs text-third/60">{perBasis(draft)}</p>
+                <p className="text-xs text-third/60">{perBasis(draft, t)}</p>
               </div>
               <button type="button" onClick={() => go('values')} className="btn btn-secondary shrink-0">
                 <Pencil size={12} />
-                Edit values
+                {t.logFood.editValues}
               </button>
             </div>
             {draft.barcode && (
               <p className="mt-2 text-xs text-third/60">
-                {draft.servingSize ? `Label serving: ${draft.servingSize}. ` : ''}Values from{' '}
+                {draft.servingSize ? t.logFood.labelServing(draft.servingSize) : ''}{t.logFood.valuesFrom}{' '}
                 <a
                   href={`https://world.openfoodfacts.org/product/${draft.barcode}`}
                   target="_blank"
@@ -225,13 +219,13 @@ function LogFoodDialog({
                 >
                   Open Food Facts
                 </a>
-                , which anyone can edit: check them against the pack.
+                {t.logFood.anyoneCanEdit}
               </p>
             )}
           </section>
 
           <section className={SECTION}>
-            <h3 className="mb-2 text-sm font-semibold">How much did you eat?</h3>
+            <h3 className="mb-2 text-sm font-semibold">{t.logFood.howMuch}</h3>
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -239,52 +233,52 @@ function LogFoodDialog({
                 step="any"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                aria-label={unit === 'g' ? 'Grams' : 'Servings'}
+                aria-label={unit === 'g' ? t.logFood.grams : t.logFood.servings}
                 className={`w-28 ${INPUT}`}
               />
               {units.length > 1 ? (
-                <div className="flex gap-1" role="group" aria-label="Unit">
+                <div className="flex gap-1" role="group" aria-label={t.logFood.unit}>
                   {units.map((u) => (
                     <Toggle key={u} selected={unit === u} onClick={() => setUnit(u)}>
-                      {u === 'g' ? 'g' : 'servings'}
+                      {u === 'g' ? 'g' : t.logFood.servingsUnit}
                     </Toggle>
                   ))}
                 </div>
               ) : (
-                <span className="text-sm text-third/60">{unit === 'g' ? 'g' : 'servings'}</span>
+                <span className="text-sm text-third/60">{unit === 'g' ? 'g' : t.logFood.servingsUnit}</span>
               )}
             </div>
             {units.length === 1 && (
               <p className="mt-2 text-xs text-third/60">
                 {draft.basis === '100g'
-                  ? 'To log it in servings, add a serving weight in Edit values.'
-                  : 'To log it in grams, add the weight of one serving in Edit values.'}
+                  ? t.logFood.toServings
+                  : t.logFood.toGrams}
               </p>
             )}
             <div className="mt-3 rounded-lg bg-main px-3 py-2" aria-live="polite">
               {result && result.calories != null ? (
                 <>
-                  <p className="text-xl font-bold">{result.calories} cal</p>
+                  <p className="text-xl font-bold">{result.calories} {t.units.cal}</p>
                   <p className="text-xs text-third/60">
-                    {[formatMacro(result.proteinG, ' g protein'), formatMacro(result.fatG, ' g fat'), formatMacro(result.carbsG, ' g carbs')]
+                    {[formatMacro(result.proteinG, t.logFood.gProtein), formatMacro(result.fatG, t.logFood.gFat), formatMacro(result.carbsG, t.logFood.gCarbs)]
                       .filter(Boolean)
-                      .join(' · ') || 'No macros listed'}
+                      .join(' · ') || t.logFood.noMacros}
                   </p>
                 </>
               ) : (
                 <p className="text-xs text-third/60">
-                  {draft.calories == null ? 'This food has no calories: add them in Edit values.' : 'Enter how much you ate.'}
+                  {draft.calories == null ? t.logFood.noCalories : t.logFood.enterAmountDot}
                 </p>
               )}
             </div>
           </section>
 
           <section className={SECTION}>
-            <h3 className="mb-2 text-sm font-semibold">Meal</h3>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Meal">
+            <h3 className="mb-2 text-sm font-semibold">{t.logFood.meal}</h3>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.logFood.meal}>
               {[...mealNames, OTHER_MEAL].map((name) => (
                 <Toggle key={name} selected={mealName === name} onClick={() => setMealName(name)}>
-                  {name}
+                  {name === OTHER_MEAL ? t.meals.other : name}
                 </Toggle>
               ))}
             </div>
@@ -294,7 +288,7 @@ function LogFoodDialog({
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={saveToMine} onChange={(e) => setSaveToMine(e.target.checked)} className="size-4 accent-third" />
               <span>
-                Save to My foods <span className="text-xs text-third/60">to log it again in two clicks</span>
+                {t.logFood.saveToMine} <span className="text-xs text-third/60">{t.logFood.saveToMineDetail}</span>
               </span>
             </label>
           )}
@@ -302,12 +296,12 @@ function LogFoodDialog({
           {error && <p className="text-xs text-red-400">{error}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={!valid || saving} className="btn btn-primary flex-1 py-2 text-sm disabled:opacity-60">
-              {saving ? 'Saving…' : editing ? 'Save changes' : 'Add'}
+              {saving ? t.common.saving : editing ? t.common.saveChanges : t.common.add}
             </button>
             {editing && (
               <button type="button" onClick={() => deleteLogged()} disabled={deleting} className="btn btn-secondary py-2 text-sm hover:text-red-400">
                 <Trash2 size={14} />
-                Delete
+                {t.common.delete}
               </button>
             )}
           </div>

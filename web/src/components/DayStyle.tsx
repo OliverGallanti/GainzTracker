@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { Activity, BicepsFlexed, Bike, Dumbbell, Flame, Footprints, HeartPulse, Mountain, Palette, PersonStanding, Target, Waves, X, Zap } from 'lucide-react'
-import { colorFor, DAY_COLOR_KEYS, DAY_ICON_KEYS, DAY_ICONS, type DayColor, type DayIcon } from '@gainz/shared/dayColors'
+import { colorFor, DAY_COLOR_KEYS, DAY_ICON_KEYS, type DayColor, type DayIcon } from '@gainz/shared/dayColors'
+import { useT } from '../lib/i18n'
 
 // The same icons as the phone (mobile/src/screens/training/dayStyle.tsx).
 export const DAY_ICON_COMPONENTS: Record<DayIcon, LucideIcon> = {
@@ -33,6 +34,7 @@ export function DayPill({
   active?: boolean
   onClick?: () => void
 }) {
+  const t = useT()
   const Icon = icon ? DAY_ICON_COMPONENTS[icon] : null
   const className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
     color ? 'text-main' : 'border-secondary/40 text-third'
@@ -46,7 +48,7 @@ export function DayPill({
   )
   if (!onClick) return <span className={className} style={style}>{content}</span>
   return (
-    <button type="button" onClick={onClick} aria-expanded={active} title="Colour and icon" className={`${className} hover:opacity-90`} style={style}>
+    <button type="button" onClick={onClick} aria-expanded={active} title={t.dayStyle.button} className={`${className} hover:opacity-90`} style={style}>
       {content}
     </button>
   )
@@ -55,6 +57,7 @@ export function DayPill({
 // Beside a day's name in the routine editor: shows its colour and icon (a
 // palette while it has neither) and toggles the picker.
 export function DayStyleButton({ color, icon, active, disabled, onClick }: { color: string | null; icon: DayIcon | null; active: boolean; disabled?: boolean; onClick: () => void }) {
+  const t = useT()
   const Icon = icon ? DAY_ICON_COMPONENTS[icon] : Palette
   return (
     <button
@@ -62,8 +65,8 @@ export function DayStyleButton({ color, icon, active, disabled, onClick }: { col
       onClick={onClick}
       disabled={disabled}
       aria-expanded={active}
-      aria-label="Colour and icon"
-      title={disabled ? 'Name the day first' : 'Colour and icon'}
+      aria-label={t.dayStyle.button}
+      title={disabled ? t.dayStyle.nameFirst : t.dayStyle.button}
       style={color ? { backgroundColor: color, borderColor: color } : undefined}
       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition disabled:opacity-30 ${
         color ? 'text-main' : 'border-secondary/40 text-third/60 hover:text-third'
@@ -87,10 +90,11 @@ export function DayStylePicker({
   disabled?: boolean
   onChange: (color: DayColor | null, icon: DayIcon | null) => void
 }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-secondary/25 p-3">
       <div>
-        <p className="mb-2 text-xs text-third/60">Colour</p>
+        <p className="mb-2 text-xs text-third/60">{t.dayStyle.colour}</p>
         <div className="flex flex-wrap gap-2">
           {([null, ...DAY_COLOR_KEYS] as (DayColor | null)[]).map((key) => (
             <button
@@ -98,7 +102,7 @@ export function DayStylePicker({
               type="button"
               disabled={disabled}
               onClick={() => onChange(key, icon)}
-              aria-label={key ?? 'No colour'}
+              aria-label={key ? t.dayStyle.colours[key] : t.dayStyle.noColour}
               aria-pressed={color === key}
               style={{ backgroundColor: colorFor(key) ?? undefined }}
               className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition ${
@@ -111,7 +115,7 @@ export function DayStylePicker({
         </div>
       </div>
       <div>
-        <p className="mb-2 text-xs text-third/60">Icon (click the chosen one again to remove it)</p>
+        <p className="mb-2 text-xs text-third/60">{t.dayStyle.iconHintClick}</p>
         <div className="grid grid-cols-6 gap-2">
           {DAY_ICON_KEYS.map((key) => {
             const Icon = DAY_ICON_COMPONENTS[key]
@@ -122,9 +126,9 @@ export function DayStylePicker({
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange(color, picked ? null : key)}
-                aria-label={DAY_ICONS[key]}
+                aria-label={t.dayStyle.icons[key]}
                 aria-pressed={picked}
-                title={DAY_ICONS[key]}
+                title={t.dayStyle.icons[key]}
                 className={`flex h-9 items-center justify-center rounded-lg border transition ${
                   picked ? 'border-third bg-third text-main' : 'border-secondary/40 text-third hover:border-secondary'
                 }`}

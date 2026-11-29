@@ -11,6 +11,7 @@ import { Text, Button, Field, IconButton, Muted, styles as ui, animateLayout } f
 import { styles } from './styles'
 import { DaysPerWeek, Tile } from './parts'
 import { DayStyleButton, DayStyleSheet } from './dayStyle'
+import { useT } from '../../i18n'
 
 // A day being written: its name, the colour and icon picked for it, and where it
 // was in the routine being edited (null: a new day).
@@ -22,6 +23,7 @@ const dayDraft = (name: string): DayDraft => ({ name, color: null, icon: null, f
 // change the current routine in place. A day with training logged
 // (`loggedDays`, by position) can be renamed or moved but not removed.
 export default function RoutineEditor({ editing, loggedDays, onDone }: { editing?: WorkoutSplit; loggedDays: Set<number>; onDone?: () => void }) {
+  const t = useT()
   const createSplit = useQueued<CreateSplitVars>(QUEUED.createSplit)
   const editSplit = useQueued<EditSplitVars>(QUEUED.editSplit)
   const [draft, setDraft] = useState<{ name: string; days: DayDraft[] } | null>(() =>
@@ -36,17 +38,21 @@ export default function RoutineEditor({ editing, loggedDays, onDone }: { editing
   if (!draft) {
     return (
       <View style={{ gap: 8 }}>
-        <Muted>{onDone ? 'Pick a new routine.' : 'Pick a routine to start tracking your weekly streak.'}</Muted>
+        <Muted>{onDone ? t.phone.pickNewRoutine : t.phone.pickRoutine}</Muted>
         {SPLIT_TEMPLATES.map((template) => (
           <Tile
             key={template.name}
-            title={template.name}
-            subtitle={template.days.join(' → ')}
-            onPress={() => animateLayout(() => setDraft({ name: template.name, days: template.days.map(dayDraft) }))}
+            title={t.routine.templates[template.name as keyof typeof t.routine.templates] ?? template.name}
+            subtitle={template.days.map((day) => t.routine.templateDays[day as keyof typeof t.routine.templateDays] ?? day).join(' → ')}
+            onPress={() =>
+              animateLayout(() =>
+                setDraft({ name: t.routine.templates[template.name as keyof typeof t.routine.templates] ?? template.name, days: template.days.map((day) => dayDraft(t.routine.templateDays[day as keyof typeof t.routine.templateDays] ?? day)) }),
+              )
+            }
           />
         ))}
-        <Tile title="Custom" subtitle="Name your own days" onPress={() => animateLayout(() => setDraft({ name: '', days: [dayDraft(''), dayDraft('')] }))} />
-        {onDone && <Button label="Cancel" variant="secondary" onPress={onDone} />}
+        <Tile title={t.routine.custom} subtitle={t.phone.customHint} onPress={() => animateLayout(() => setDraft({ name: '', days: [dayDraft(''), dayDraft('')] }))} />
+        {onDone && <Button label={t.common.cancel} variant="secondary" onPress={onDone} />}
       </View>
     )
   }
@@ -78,31 +84,31 @@ export default function RoutineEditor({ editing, loggedDays, onDone }: { editing
         dayColors: styleMap('color'),
         dayIcons: styleMap('icon'),
       }
-      editSplit.mutate({ label: `Routine ${body.name}`, splitId: editing.id, body })
+      editSplit.mutate({ label: t.phone.routineNamed(body.name), splitId: editing.id, body })
       onDone?.()
       return
     }
     const routine = {
       id: randomUUID(),
-      name: name.trim() || 'My routine',
+      name: name.trim() || t.routine.defaultName,
       days: cleaned.map((d) => d.name),
       daysPerWeek,
       dayColors: styleMap('color'),
       dayIcons: styleMap('icon'),
     }
-    createSplit.mutate({ label: `Routine ${routine.name}`, split: routine })
+    createSplit.mutate({ label: t.phone.routineNamed(routine.name), split: routine })
     onDone?.()
   }
 
   return (
     <View style={{ gap: 16 }}>
-      <Field label="Routine name" value={name} onChange={(v) => setDraft({ name: v, days })} />
+      <Field label={t.routine.name} value={name} onChange={(v) => setDraft({ name: v, days })} />
       <View style={{ gap: 8 }}>
-        <Muted>Days a week for a good week</Muted>
+        <Muted>{t.phone.goodWeek}</Muted>
         <DaysPerWeek value={daysPerWeek} onChange={setPerWeek} />
       </View>
       <View style={{ gap: 8 }}>
-        <Muted>Days, in order</Muted>
+        <Muted>{t.phone.daysInOrder}</Muted>
         {days.map((day, index) => (
           <View key={index} style={styles.dayRow}>
             <Text style={styles.dayNumber}>{index + 1}</Text>
@@ -110,26 +116,26 @@ export default function RoutineEditor({ editing, loggedDays, onDone }: { editing
             <TextInput
               value={day.name}
               onChangeText={(v) => editDay(index, { name: v })}
-              placeholder="e.g. Push"
+              placeholder={t.routine.dayPlaceholder}
               placeholderTextColor={colors.muted}
-              accessibilityLabel={`Day ${index + 1}`}
+              accessibilityLabel={t.phone.dayN(index + 1)}
               style={[ui.input, { flex: 1 }]}
             />
-            <IconButton icon={ChevronUp} label={`Move day ${index + 1} up`} onPress={() => move(index, -1)} disabled={index === 0} />
-            <IconButton icon={ChevronDown} label={`Move day ${index + 1} down`} onPress={() => move(index, 1)} disabled={index === days.length - 1} />
+            <IconButton icon={ChevronUp} label={t.phone.moveDayUp(index + 1)} onPress={() => move(index, -1)} disabled={index === 0} />
+            <IconButton icon={ChevronDown} label={t.phone.moveDayDown(index + 1)} onPress={() => move(index, 1)} disabled={index === days.length - 1} />
             <IconButton
               icon={X}
-              label={hasHistory(day) ? `Day ${index + 1} has training logged: it can't be removed` : `Remove day ${index + 1}`}
+              label={hasHistory(day) ? t.phone.dayLocked(index + 1) : t.phone.removeDayN(index + 1)}
               disabled={hasHistory(day)}
               onPress={() => animateLayout(() => setDays(days.filter((_, i) => i !== index)))}
             />
           </View>
         ))}
-        <Button label="Add day" icon={Plus} variant="secondary" onPress={() => animateLayout(() => setDays([...days, dayDraft('')]))} />
-        {days.some(hasHistory) && <Muted>Days with training logged can be renamed or moved, not removed. Their past days move with them.</Muted>}
+        <Button label={t.phone.addDay} icon={Plus} variant="secondary" onPress={() => animateLayout(() => setDays([...days, dayDraft('')]))} />
+        {days.some(hasHistory) && <Muted>{t.routine.lockedNote}</Muted>}
       </View>
       <DayStyleSheet
-        day={styling == null ? null : days[styling]?.name.trim() || `Day ${styling + 1}`}
+        day={styling == null ? null : days[styling]?.name.trim() || t.phone.dayN(styling + 1)}
         color={styling == null ? null : (days[styling]?.color ?? null)}
         icon={styling == null ? null : (days[styling]?.icon ?? null)}
         onChange={(color, icon) => styling != null && editDay(styling, { color, icon })}
@@ -137,9 +143,9 @@ export default function RoutineEditor({ editing, loggedDays, onDone }: { editing
       />
       <View style={ui.row}>
         <View style={{ flex: 1 }}>
-          <Button label="Save routine" onPress={save} disabled={cleaned.length === 0 || blankLogged} />
+          <Button label={t.routine.save} onPress={save} disabled={cleaned.length === 0 || blankLogged} />
         </View>
-        <Button label={editing ? 'Cancel' : 'Back'} variant="secondary" onPress={() => (editing ? onDone?.() : animateLayout(() => setDraft(null)))} />
+        <Button label={editing ? t.common.cancel : t.common.back} variant="secondary" onPress={() => (editing ? onDone?.() : animateLayout(() => setDraft(null)))} />
       </View>
     </View>
   )

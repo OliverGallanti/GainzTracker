@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
 import { useSubmit, ValidationError } from '../lib/useSubmit'
+import { useT } from '../lib/i18n'
 
 // Edit the day's meal slots: rename, reorder, add (e.g. "Dessert"), remove.
 function MealSlotsForm({
@@ -8,15 +9,16 @@ function MealSlotsForm({
   onSaved,
   onCancel,
 }: { mealNames: string[]; onSaved: () => void; onCancel: () => void }) {
+  const t = useT()
   const [names, setNames] = useState(mealNames)
 
   const { submit, saving, error } = useSubmit(async () => {
     const cleaned = names.map((n) => n.trim()).filter(Boolean)
-    if (cleaned.length === 0) throw new ValidationError('Keep at least one meal')
-    if (new Set(cleaned).size !== cleaned.length) throw new ValidationError('Meal names must be different')
+    if (cleaned.length === 0) throw new ValidationError(t.meals.keepOne)
+    if (new Set(cleaned).size !== cleaned.length) throw new ValidationError(t.meals.different)
     await api('/api/me', { method: 'PUT', body: JSON.stringify({ mealNames: cleaned }) })
     onSaved()
-  }, 'Could not save your meals: please try again')
+  }, t.meals.saveFailed)
 
   const update = (index: number, value: string) => setNames(names.map((n, i) => (i === index ? value : n)))
   const remove = (index: number) => setNames(names.filter((_, i) => i !== index))
@@ -30,7 +32,7 @@ function MealSlotsForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <span className="text-sm text-third">Meals in your day</span>
+      <span className="text-sm text-third">{t.meals.title}</span>
       <div className="flex flex-col gap-2">
         {names.map((name, index) => (
           <div key={index} className="flex items-center gap-2">
@@ -40,8 +42,8 @@ function MealSlotsForm({
               maxLength={30}
               value={name}
               onChange={(e) => update(index, e.target.value)}
-              placeholder="e.g. Snack"
-              aria-label={`Meal ${index + 1} name`}
+              placeholder={t.meals.placeholder}
+              aria-label={t.meals.nameLabel(index + 1)}
               className="flex-1 rounded-lg border border-secondary/40 bg-main px-2 py-1.5 text-third outline-none focus:border-secondary"
             />
             <button
@@ -49,7 +51,7 @@ function MealSlotsForm({
               onClick={() => move(index, -1)}
               disabled={index === 0}
               className="text-third/60 hover:text-third disabled:opacity-30"
-              aria-label="Move up"
+              aria-label={t.common.moveUp}
             >
               ↑
             </button>
@@ -58,7 +60,7 @@ function MealSlotsForm({
               onClick={() => move(index, 1)}
               disabled={index === names.length - 1}
               className="text-third/60 hover:text-third disabled:opacity-30"
-              aria-label="Move down"
+              aria-label={t.common.moveDown}
             >
               ↓
             </button>
@@ -67,7 +69,7 @@ function MealSlotsForm({
               onClick={() => remove(index)}
               disabled={names.length === 1}
               className="text-third/60 hover:text-red-400 disabled:opacity-30"
-              aria-label="Remove meal"
+              aria-label={t.meals.remove}
             >
               ✕
             </button>
@@ -79,12 +81,12 @@ function MealSlotsForm({
             onClick={() => setNames([...names, ''])}
             className="self-start text-xs font-medium text-third/60 transition hover:text-third"
           >
-            + Add meal
+            {t.meals.add}
           </button>
         )}
       </div>
       <p className="text-xs text-third/60">
-        Foods already logged today under a meal you rename or remove move to "Other".
+        {t.meals.renameNote}
       </p>
 
       <div className="flex gap-2">
@@ -93,14 +95,14 @@ function MealSlotsForm({
           disabled={saving}
           className="flex-1 rounded-lg bg-third px-4 py-2 text-sm font-medium text-main transition hover:bg-third/90 disabled:opacity-60 active:scale-[0.98]"
         >
-          {saving ? 'Saving…' : 'Save meals'}
+          {saving ? t.common.saving : t.meals.save}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-lg border border-secondary/40 px-4 py-2 text-sm font-medium text-third transition hover:border-secondary active:scale-[0.98]"
         >
-          Cancel
+          {t.common.cancel}
         </button>
       </div>
 
