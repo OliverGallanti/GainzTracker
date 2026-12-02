@@ -65,6 +65,7 @@ export const en = {
     passkeyWaiting: 'Waiting for your passkey…',
     passkeyFailed: 'Could not sign in with that passkey: please try again',
     newHere: 'New here? Sign in with Google first to set up a passkey.',
+    android: 'Try it on Android',
   },
 
   dashboard: {

@@ -64,6 +64,7 @@ export const es: Strings = {
     passkeyWaiting: 'Esperando a tu llave de acceso…',
     passkeyFailed: 'No se pudo iniciar sesión con esa llave de acceso: inténtalo de nuevo',
     newHere: '¿Eres nuevo? Inicia sesión con Google primero para crear una llave de acceso.',
+    android: 'Pruébala en Android',
   },
 
   dashboard: {

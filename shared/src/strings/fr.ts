@@ -64,6 +64,7 @@ export const fr: Strings = {
     passkeyWaiting: "En attente de votre clé d'accès…",
     passkeyFailed: "Connexion impossible avec cette clé d'accès : veuillez réessayer",
     newHere: "Nouveau ? Connectez-vous d'abord avec Google pour créer une clé d'accès.",
+    android: 'Essayez-la sur Android',
   },
 
   dashboard: {

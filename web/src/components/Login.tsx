@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { authenticateWithPasskey, isPasskeyCancellation } from '../lib/webauthn'
 import { useT } from '../lib/i18n'
+import { Smartphone } from 'lucide-react'
 import LanguageSelect from './LanguageSelect'
+
+// A release that only holds the APK; replace the file there after each new build.
+const ANDROID_APK_URL = 'https://github.com/OliverGallanti/GainzTracker/releases/download/android/gainz-tracker.apk'
 
 function handleGoogleSignIn() {
   window.location.href = '/auth/google'
@@ -81,6 +85,13 @@ function Login({ onAuthenticated }: { onAuthenticated: () => void }) {
           )}
         </div>
       </div>
+      <a
+        href={ANDROID_APK_URL}
+        className="mt-6 flex items-center gap-2 text-sm text-secondary transition hover:text-third"
+      >
+        <Smartphone className="h-4 w-4" aria-hidden="true" />
+        {t.auth.android}
+      </a>
     </main>
     </>
   )
